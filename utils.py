@@ -1,0 +1,102 @@
+import bisect
+import math
+import os
+from typing import Dict, List, Tuple
+
+
+def _parse_color_rgba(hex_rgba: str) -> Tuple[int, int, int, int]:
+    s = (hex_rgba or "").strip()
+    if not s:
+        return (0, 0, 0, 255)
+    if s.startswith("#"):
+        s = s[1:]
+    if len(s) == 6:
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), 255)
+    if len(s) == 8:
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), int(s[6:8], 16))
+    return (0, 0, 0, 255)
+
+def _interp(xs: List[float], ys: List[float], x: float) -> float:
+    n = len(xs)
+    if n == 0:
+        return 0.0
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    i = bisect.bisect_left(xs, x)
+    x0 = xs[i - 1]
+    x1 = xs[i]
+    y0 = ys[i - 1]
+    y1 = ys[i]
+    if x1 == x0:
+        return y1
+    f = (x - x0) / (x1 - x0)
+    return y0 + (y1 - y0) * f
+
+def _interp_angle_deg(xs: List[float], degs: List[float], x: float) -> float:
+    n = len(xs)
+    if n == 0:
+        return 0.0
+    if x <= xs[0]:
+        return degs[0]
+    if x >= xs[-1]:
+        return degs[-1]
+    i = bisect.bisect_left(xs, x)
+    x0 = xs[i - 1]
+    x1 = xs[i]
+    a0 = math.radians(degs[i - 1])
+    a1 = math.radians(degs[i])
+    v0 = (math.cos(a0), math.sin(a0))
+    v1 = (math.cos(a1), math.sin(a1))
+    if x1 == x0:
+        vx, vy = v1
+    else:
+        f = (x - x0) / (x1 - x0)
+        vx = v0[0] * (1 - f) + v1[0] * f
+        vy = v0[1] * (1 - f) + v1[1] * f
+    if vx == 0.0 and vy == 0.0:
+        return degs[i]
+    ang = math.degrees(math.atan2(vy, vx))
+    return (ang + 360.0) % 360.0
+
+def _parse_float_g(g: Dict[str, str], keys: List[str], default: float) -> float:
+    for k in keys:
+        v = (g.get(k) or "").strip()
+        if v:
+            try:
+                return float(v)
+            except Exception:
+                pass
+    return float(default)
+
+def _polar_cw12(cx: float, cy: float, r: float, ang_deg_cw12: float) -> Tuple[float, float]:
+    # ang_deg_cw12: 0 at 12 o'clock, positive clockwise
+    a = math.radians(ang_deg_cw12)
+    return (cx + r * math.sin(a), cy - r * math.cos(a))
+
+def _wrap_f(v: float, lo: float, hi: float) -> float:
+    span = hi - lo
+    if span <= 0.0:
+        return lo
+    return ((v - lo) % span) + lo
+
+def _fmt_duration(seconds: float) -> str:
+    s = max(0, int(round(seconds)))
+    h = s // 3600
+    s %= 3600
+    m = s // 60
+    s %= 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+_COMPASS_16 = ("N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW")
+def _cardinal_16(deg: float) -> str:
+    d = float(deg) % 360.0
+    idx = int((d + 11.25) // 22.5) % 16
+    return _COMPASS_16[idx]
+
+def _ensure_dir(p: str) -> None:
+    os.makedirs(p, exist_ok=True)
+
+def _clamp(v: float, lo: float, hi: float) -> float:
+    return lo if v < lo else hi if v > hi else v
