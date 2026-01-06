@@ -32,7 +32,7 @@ OUTPUT_MP4 = "overlay_black.mov"
 OUT_W = 3840
 OUT_H = 2160
 FPS = 30
-MAX_FRAMES: Optional[int] = 100  # None for full length
+MAX_FRAMES: Optional[int] = None  # None for full length
 
 # Layout reference resolution (scaled to output)
 LAYOUT_REF_W = 3840
