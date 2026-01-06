@@ -1,3 +1,14 @@
+# Apple macOS nonsense
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VSCode github copilot settings
+.github
+
+# OSM Tile cache
+tile_cache/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
