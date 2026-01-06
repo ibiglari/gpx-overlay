@@ -311,12 +311,6 @@ class MovingOSMMapRenderer:
         return raw
 
     def render(self, center_lat: float, center_lon: float, t_s: float) -> Image.Image:
-        """Render a map panel for the given center/time.
-
-        This is on the hot path (per video frame), so keep it lean:
-        - Tiles are cached (disk + in-memory LRU).
-        - Track polylines are thinned to cap the number of points drawn.
-        """
         raw_w = int(math.ceil(self.panel_w / self.scale))
         raw_h = int(math.ceil(self.panel_h / self.scale))
 
@@ -336,49 +330,29 @@ class MovingOSMMapRenderer:
         # Track -> panel coords
         pts_all = [((wx - top_left_x) * self.scale, (wy - top_left_y) * self.scale) for (wx, wy) in self._track_world]
 
-        # Thin polylines to reduce draw cost on long tracks.
-        # This keeps visual quality while avoiding tens of thousands of vertices.
-        def _thin_points(pts: List[Tuple[float, float]], max_points: int) -> List[Tuple[float, float]]:
-            n = len(pts)
-            if n <= max_points or max_points <= 0:
-                return pts
-            step = max(1, n // max_points)
-            out = pts[::step]
-            if not out:
-                return pts
-            if out[-1] is not pts[-1]:
-                out.append(pts[-1])
-            return out
-
         if len(pts_all) >= 2:
-            # Cap complexity for the full dim path; bright path gets its own cap below.
-            pts_all_thin = _thin_points(pts_all, max_points=4000)
-
             # Full track (dim)
             if self.path_border_px > 0:
                 d.line(
-                    pts_all_thin,
+                    pts_all,
                     fill=self.path_border_dim_color,
                     width=self.path_thick_px + 2 * self.path_border_px,
                     joint="curve",
                 )
-            d.line(pts_all_thin, fill=self.path_dim_color, width=self.path_thick_px, joint="curve")
+            d.line(pts_all, fill=self.path_dim_color, width=self.path_thick_px, joint="curve")
 
             # Travelled (bright)
             k = bisect.bisect_right(self.tr.times_s, t_s)
             k = max(2, min(k, len(pts_all)))
             pts_done = pts_all[:k]
-
-            # Slightly tighter cap for the bright path section.
-            pts_done_thin = _thin_points(pts_done, max_points=3000)
             if self.path_border_px > 0:
                 d.line(
-                    pts_done_thin,
+                    pts_done,
                     fill=self.path_border_color,
                     width=self.path_thick_px + 2 * self.path_border_px,
                     joint="curve",
                 )
-            d.line(pts_done_thin, fill=self.path_color, width=self.path_thick_px, joint="curve")
+            d.line(pts_done, fill=self.path_color, width=self.path_thick_px, joint="curve")
 
         # Marker: centered
         cxp = self.panel_w // 2

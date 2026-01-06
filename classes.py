@@ -69,6 +69,7 @@ class VideoSettings:
     height: Optional[int]                # final output height (px)
     fps: Optional[int]                   # output fps
     aspect_ratio: Optional[float]        # used only if one of width/height is missing
+    background_transparent: bool
     background_color: Tuple[int, int, int, int]  # RGBA
     background_image: Optional[str]      # path to image; overrides background_color if set
 

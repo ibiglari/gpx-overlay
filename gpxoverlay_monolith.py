@@ -19,20 +19,20 @@ from graphics import build_static_base
 from layout import parse_layout_xml, place_layout
 from osm import OSM_ATTRIBUTION_TEXT, MovingOSMMapRenderer
 from renderer import choose_working_encoder
-from utils import _interp
+from utils import _interp, ffmpeg_has_encoder, parse_args
 from vsi import render_gauge_vspeed
 from widgets import _norm_widget_type, _widget_numeric, _widget_value
 from asi import render_gauge_speed
 
 INPUT_GPX = "../Downloads/853c7bdf-0ca2-4b72-9810-e343007a5a21.gpx"
 LAYOUT_XML = "layout-3840x2160-flying.xml"
-OUTPUT_MP4 = "overlay_black.mp4"
+OUTPUT_MP4 = "overlay_black.mov"
 
 # Output video
 OUT_W = 3840
 OUT_H = 2160
 FPS = 30
-MAX_FRAMES: Optional[int] = None  # None for full length
+MAX_FRAMES: Optional[int] = 100  # None for full length
 
 # Layout reference resolution (scaled to output)
 LAYOUT_REF_W = 3840
@@ -96,6 +96,9 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
 
     enc, enc_opts = choose_working_encoder(prefer_hevc=False)
 
+    use_vtb = ffmpeg_has_encoder("prores_videotoolbox")
+    prores_enc = "prores_videotoolbox" if use_vtb else "prores_ks"
+
     cmd = [
         "ffmpeg", "-y",
         "-f", "rawvideo",
@@ -105,15 +108,29 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
         "-r", str(fps),
         "-i", "-",
         "-an",
-        "-c:v", enc,
-        *enc_opts,
-        "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
-        out_path,
+        "-f", "mov",
+        "-c:v", prores_enc,
     ]
 
+    if prores_enc == "prores_videotoolbox":
+        cmd += [
+            "-allow_sw", "1",        # <-- key fix for -12908 :contentReference[oaicite:2]{index=2}
+            "-profile:v", "4",       # ProRes 4444
+            "-pix_fmt", "ayuv64le",  # vtb auto-picks this anyway; setting is fine
+        ]
+    else:
+        cmd += [
+            "-profile:v", "4444",
+            "-pix_fmt", "yuva444p10le",
+            "-alpha_bits", "16",
+            "-bits_per_mb", "800",
+        ]
+
+    cmd += [out_path]  # must be .mov
+
+
     print(f"[info] motion method: {MOTION_METHOD}")
-    print(f"[info] encoder: {enc}")
+    print(f"[info] prores encoder: {prores_enc}")
     print(f"[info] writing: {out_path}")
 
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -233,6 +250,8 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
     print("[info] done")
 
 def main() -> None:
+    args = parse_args()
+
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
     def to_abs(p: str) -> str:
@@ -241,9 +260,9 @@ def main() -> None:
             p = os.path.join(script_dir, p)
         return os.path.abspath(p)
 
-    gpx_path = to_abs(INPUT_GPX)
-    layout_path = to_abs(LAYOUT_XML)
-    out_path = to_abs(OUTPUT_MP4)
+    gpx_path = to_abs(args.gpx)
+    layout_path = to_abs(args.layout)
+    out_path = to_abs(args.output)
 
     # Now do all checks using absolute paths
     for fp in (gpx_path, layout_path):
@@ -255,9 +274,14 @@ def main() -> None:
         raise FileNotFoundError(f"Output directory does not exist: {out_dir}")
 
     try:
-        subprocess.run(["ffmpeg", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-    except Exception:
-        raise RuntimeError("ffmpeg not found on PATH. Install ffmpeg and try again.")
+        subprocess.run(
+            ["ffmpeg", "-version"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        )
+    except Exception as e:
+        raise RuntimeError("ffmpeg not found on PATH. Install ffmpeg and try again.") from e
 
     render_video(gpx_path, layout_path, out_path)
 

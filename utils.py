@@ -1,6 +1,10 @@
+import argparse
 import bisect
 import math
 import os
+import re
+import subprocess
+import sys
 from typing import Dict, List, Tuple
 
 
@@ -100,3 +104,38 @@ def _ensure_dir(p: str) -> None:
 
 def _clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else hi if v > hi else v
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog=os.path.basename(sys.argv[0]),
+        description="Render a video with gauge overlays from a GPX file + XML layout.",
+    )
+
+    parser.add_argument(
+        "-l", "--layout",
+        required=True,
+        help="Path to layout XML file (e.g., layout.xml)",
+    )
+    parser.add_argument(
+        "-g", "--gpx",
+        required=True,
+        help="Path to input GPX file (e.g., track.gpx)",
+    )
+    parser.add_argument(
+        "-o", "--output",
+        required=True,
+        help="Path to output video file (e.g., output.mov or output.mp4)",
+    )
+
+    return parser.parse_args(argv)
+
+def ffmpeg_has_encoder(name: str) -> bool:
+    r = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-encoders"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    # matches lines like: " V..... prores_videotoolbox ..."
+    return re.search(rf"^\s*V\.\S*\s+{re.escape(name)}\b", r.stdout, re.MULTILINE) is not None

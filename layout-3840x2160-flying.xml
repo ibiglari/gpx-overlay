@@ -4,7 +4,7 @@
         <width>3840</width>
         <height>2160</height>
         <fps>30</fps>
-        <background-color>#aaaaaaff</background-color>
+        <transparent_background>True</transparent_background>
         <!-- optional: <aspect>16:9</aspect> -->
     </video>
 

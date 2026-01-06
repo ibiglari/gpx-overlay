@@ -4,11 +4,11 @@ from PIL import Image, ImageDraw
 from classes import FontCache, PlacedMap, PlacedWidget, VideoSettings
 
 def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Image:
-    """
-    Create a static background image (RGBA).
-    - If background_image is set: scale-to-fill and center-crop.
-    - Else: solid background_color.
-    """
+    # If you want a transparent overlay, ignore any solid background.
+    # (If you want "background_image" sometimes, add a separate flag.)
+    if getattr(video, "background_transparent", False):
+        return Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+
     if video.background_image:
         img = Image.open(video.background_image).convert("RGBA")
         iw, ih = img.size
@@ -20,14 +20,12 @@ def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Ima
         nh = max(1, int(round(ih * scale)))
         img = img.resize((nw, nh), resample=Image.LANCZOS)
 
-        # center crop
         x0 = max(0, (nw - out_w) // 2)
         y0 = max(0, (nh - out_h) // 2)
         img = img.crop((x0, y0, x0 + out_w, y0 + out_h))
         return img
 
     return Image.new("RGBA", (out_w, out_h), video.background_color)
-
 
 def build_static_base(
     out_w: int,

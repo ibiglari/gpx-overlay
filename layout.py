@@ -94,6 +94,7 @@ def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
     fps_txt = (vid_conf.get("fps") or "").strip()
     ar_txt = (vid_conf.get("aspect-ratio") or vid_conf.get("aspect_ratio") or vid_conf.get("aspect") or "").strip()
 
+    bg_transparent = (vid_conf.get("transparent_background") or "False").strip().lower() == "true"
     bgc_txt = (vid_conf.get("background-color") or vid_conf.get("background_color") or "").strip()
     bgi_txt = (vid_conf.get("background-image") or vid_conf.get("background_image") or "").strip()
 
@@ -130,6 +131,7 @@ def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
         height=vid_h,
         fps=vid_fps,
         aspect_ratio=vid_ar,
+        background_transparent=bg_transparent,
         background_color=bg_color,
         background_image=bg_img,
     )
