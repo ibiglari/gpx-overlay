@@ -1,3 +1,18 @@
+# Apple macOS nonsense
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VSCode
+.github/
+.vscode/
+
+# OSM Tile cache
+tile_cache/
+
+# Output videos
+output/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

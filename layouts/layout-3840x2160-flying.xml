@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout>
+    <video>
+        <width>3840</width>
+        <height>2160</height>
+        <fps>30</fps>
+        <transparent_background>True</transparent_background>
+        <!-- optional: <aspect>16:9</aspect> -->
+    </video>
+
+    <widget width="640" height="640" position="left" align="vertical">
+        <type>speed</type>
+        <name></name>
+        <unit>kts</unit>
+        <margin>40</margin>
+        <padding>12</padding>
+        <text-shadow>4</text-shadow>
+        <border>8</border>
+        <border-color>#44444466</border-color>
+        <background-color>#44444466</background-color>
+        <render>analog</render>
+        <gauge>
+            <min>0</min>
+            <max>200</max>
+
+            <!-- 0 at 12 o'clock (cw-from-12 angle system) -->
+            <start-angle>0</start-angle>
+
+            <!-- how far the scale runs clockwise -->
+            <sweep-deg>300</sweep-deg>
+
+            <major-step>10</major-step>
+            <minor-step>5</minor-step>
+            <label-step>20</label-step>
+
+            <!-- arcs (override to match your airframe) -->
+            <vso>40</vso>
+            <vfe>85</vfe>
+            <vs1>50</vs1>
+            <vno>129</vno>
+            <vne>163</vne>
+
+            <units>KTS</units>
+        </gauge>
+    </widget>
+
+    <widget width="640" height="640" position="right" align="vertical">
+        <type>elevation</type>
+        <name></name>
+        <unit>ft</unit>
+        <margin>40</margin>
+        <padding>12</padding>
+        <text-shadow>4</text-shadow>
+        <border>8</border>
+        <border-color>#44444466</border-color>
+        <background-color>#44444466</background-color>
+        <render>analog</render>
+    </widget>
+
+    <widget width="640" height="640" position="right" align="vertical">
+        <type>vspeed</type>
+        <name></name>
+        <unit>mps</unit>
+        <margin>40</margin>
+        <padding>12</padding>
+        <text-shadow>4</text-shadow>
+        <border>8</border>
+        <border-color>#44444466</border-color>
+        <background-color>#44444466</background-color>
+        <render>analog</render>
+        <gauge>
+            <min>-2000</min>
+            <max>2000</max>
+        </gauge>
+    </widget>
+
+    <widget width="640" height="640" position="left" align="vertical">
+        <type>heading</type>
+        <name></name>
+        <margin>40</margin>
+        <padding>12</padding>
+        <text-shadow>4</text-shadow>
+        <border>8</border>
+        <border-color>#44444466</border-color>
+        <background-color>#44444466</background-color>
+        <with-unit>false</with-unit>
+        <render>analog</render>
+    </widget>
+
+    <!-- Map bottom-left -->
+    <map width="1150" height="720" position="bottom-right" display="true">
+        <source>1</source>
+        <zoom>15</zoom>
+        <factor>2.0</factor>
+
+        <marker>30</marker>
+        <marker-fill-color>#ff555578</marker-fill-color>
+        <marker-outline-color>#ff5555ff</marker-outline-color>
+
+        <path-thick>4.0</path-thick>
+        <path-border>2.0</path-border>
+
+        <path-dim-color>#0000ff8c</path-dim-color>
+        <path-color>#0000ffe6</path-color>
+        <path-border-dim-color>#0000ff8c</path-border-dim-color>
+        <path-border-color>#0000ffe6</path-border-color>
+
+        <margin>40</margin>
+        <border>8</border>
+        <border-color>#44444466</border-color>
+        <background-color>#44444466</background-color>
+    </map>
+</layout>
