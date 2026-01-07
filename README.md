@@ -240,10 +240,6 @@ To work fully offline, you can pre‑populate `tile_cache/` with the tiles you n
 - **ProRes encoding**: macOS uses `prores_videotoolbox` when available; other platforms fall back to `prores_ks`. If `ffmpeg` can’t find either encoder, install a fuller ffmpeg build.
 - **Missing tiles**: if map tiles fail to load, check network connectivity and ensure your User-Agent complies with OpenStreetMap usage policies.
 
-## License
-
-No license has been selected yet. Before publishing to GitHub, add a `LICENSE` file (MIT/Apache-2.0/GPL/etc.) that matches how you want others to use the code.
-
 ## Credits
 
 - OpenStreetMap contributors (tiles + attribution)
