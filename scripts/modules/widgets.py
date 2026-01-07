@@ -1,9 +1,8 @@
 from datetime import datetime
 from typing import Dict, Optional, Tuple
 
-from classes import TrackData
-from utils import _cardinal_16, _fmt_duration, _interp, _interp_angle_deg
-
+from modules.classes import TrackData
+from modules.utils import _cardinal_16, _fmt_duration, _interp, _interp_angle_deg
 
 def _norm_widget_type(wtype: str, unit: str) -> Tuple[str, str]:
     """Normalize a widget type/unit pair to canonical internal names.

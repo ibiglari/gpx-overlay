@@ -1,9 +1,9 @@
 from typing import Dict, Tuple
 from PIL import Image, ImageDraw
 
-from asi import _asi_ang_for
-from graphics import _composite_rgba_onto_frame
-from utils import _polar_cw12, _wrap_f
+from modules.asi import _asi_ang_for
+from modules.graphics import _composite_rgba_onto_frame
+from modules.utils import _polar_cw12, _wrap_f
 
 _ALTIM_DIAL_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 

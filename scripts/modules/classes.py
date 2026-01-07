@@ -1,7 +1,6 @@
-from typing import Dict
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from PIL import ImageFont
 
 @dataclass(frozen=True)

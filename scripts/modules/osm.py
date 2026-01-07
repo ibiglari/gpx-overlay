@@ -11,8 +11,8 @@ from typing import List, Optional, OrderedDict, Tuple
 
 import urllib
 import urllib.request
-from classes import FontCache, TrackData
-from utils import _clamp, _ensure_dir
+from modules.classes import FontCache, TrackData
+from modules.utils import _clamp, _ensure_dir
 
 # --- OpenStreetMap tiles ---
 TILE_URL_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"

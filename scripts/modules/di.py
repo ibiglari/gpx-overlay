@@ -2,8 +2,8 @@ import math
 from typing import Dict, Tuple, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
-from graphics import _composite_rgba_onto_frame
-from utils import _polar_cw12, _wrap_f
+from modules.graphics import _composite_rgba_onto_frame
+from modules.utils import _polar_cw12, _wrap_f
 
 _DI_CARD_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 _DI_OVERLAY_CACHE_SIMPLE: Dict[int, Image.Image] = {}

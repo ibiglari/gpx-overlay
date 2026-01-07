@@ -2,9 +2,9 @@ import math
 from typing import Dict, Tuple
 from PIL import Image, ImageDraw
 
-from classes import FontCache
-from utils import _parse_float_g, _polar_cw12
-from widgets import _gauge_conf_key
+from modules.classes import FontCache
+from modules.utils import _parse_float_g, _polar_cw12
+from modules.widgets import _gauge_conf_key
 
 _ASI_DIAL_CACHE: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 

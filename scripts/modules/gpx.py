@@ -1,7 +1,7 @@
 from datetime import datetime
 import math
 import statistics
-from classes import TrackData
+from modules.classes import TrackData
 from typing import List, Optional, Tuple
 import xml.etree.ElementTree as ET
 

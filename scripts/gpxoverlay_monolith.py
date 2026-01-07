@@ -14,19 +14,19 @@ from typing import Optional
 from tqdm.auto import tqdm
 from PIL import ImageDraw
 
-from alt import render_gauge_altimeter
-from classes import FontCache
+from modules.alt import render_gauge_altimeter
+from modules.classes import FontCache
 
-from di import render_gauge_heading
-from gpx import MOTION_METHOD, load_gpx_track
-from graphics import build_static_base
-from layout import parse_layout_xml, place_layout
-from osm import OSM_ATTRIBUTION_TEXT, MovingOSMMapRenderer
-from renderer import choose_working_encoder
-from utils import _interp, ffmpeg_has_encoder, parse_args
-from vsi import render_gauge_vspeed
-from widgets import _norm_widget_type, _widget_numeric, _widget_value
-from asi import render_gauge_speed
+from modules.di import render_gauge_heading
+from modules.gpx import MOTION_METHOD, load_gpx_track
+from modules.graphics import build_static_base
+from modules.layout import parse_layout_xml, place_layout
+from modules.osm import OSM_ATTRIBUTION_TEXT, MovingOSMMapRenderer
+from modules.renderer import choose_working_encoder
+from modules.utils import _interp, ffmpeg_has_encoder, parse_args
+from modules.vsi import render_gauge_vspeed
+from modules.widgets import _norm_widget_type, _widget_numeric, _widget_value
+from modules.asi import render_gauge_speed
 
 # Output video
 FPS = 30

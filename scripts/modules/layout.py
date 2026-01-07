@@ -1,12 +1,12 @@
 from typing import Dict, Tuple
 import os
 import re
-from classes import MapOverlay, PlacedMap, PlacedWidget, Widget
+from modules.classes import MapOverlay, PlacedMap, PlacedWidget, Widget
 from typing import List, Optional
 import xml.etree.ElementTree as ET
 
-from classes import Layout, VideoSettings
-from utils import _parse_color_rgba
+from modules.classes import Layout, VideoSettings
+from modules.utils import _parse_color_rgba
 
 def _get_text(e: ET.Element) -> str:
     """Return the trimmed text contents of an XML element.

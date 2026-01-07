@@ -7,7 +7,6 @@ import subprocess
 import sys
 from typing import Dict, List, Tuple
 
-
 def _parse_color_rgba(hex_rgba: str) -> Tuple[int, int, int, int]:
     """Parse a #RRGGBB or #RRGGBBAA string into an RGBA tuple.
 

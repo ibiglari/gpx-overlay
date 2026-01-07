@@ -3,9 +3,9 @@ import math
 from typing import Tuple
 from PIL import Image, ImageDraw
 
-from classes import FontCache
-from graphics import _composite_rgba_onto_frame
-from utils import _parse_color_rgba
+from modules.classes import FontCache
+from modules.graphics import _composite_rgba_onto_frame
+from modules.utils import _parse_color_rgba
 
 _VSI_DIAL_CACHE_PA28: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 

@@ -1,7 +1,7 @@
-from ast import Tuple
+from typing import Tuple
 from typing import List, Optional
 from PIL import Image, ImageDraw
-from classes import FontCache, PlacedMap, PlacedWidget, VideoSettings
+from modules.classes import FontCache, PlacedMap, PlacedWidget, VideoSettings
 
 def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Image:
     """Construct the base background image according to <video> settings.
