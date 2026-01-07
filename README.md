@@ -21,6 +21,9 @@ This repo is intentionally simple: one main script (`gpxoverlay_monolith.py`) pl
   - macOS: prefers `prores_videotoolbox` if available
   - other platforms: falls back to `prores_ks`
 
+## Sample
+[Sample video](https://youtu.be/FjR7kr3K2vE) with flight log extracted out of Garmin Pilot in a Cessna 172N.
+
 ## Requirements
 
 - **Python 3.10+**
@@ -236,10 +239,6 @@ To work fully offline, you can pre‑populate `tile_cache/` with the tiles you n
 - **Time zone handling**: set `SHOW_UTC` in `gpxoverlay_monolith.py` to `False` to display local time for `time`/`date` widgets when GPX timestamps include timezone information.
 - **ProRes encoding**: macOS uses `prores_videotoolbox` when available; other platforms fall back to `prores_ks`. If `ffmpeg` can’t find either encoder, install a fuller ffmpeg build.
 - **Missing tiles**: if map tiles fail to load, check network connectivity and ensure your User-Agent complies with OpenStreetMap usage policies.
-
-## License
-
-No license has been selected yet. Before publishing to GitHub, add a `LICENSE` file (MIT/Apache-2.0/GPL/etc.) that matches how you want others to use the code.
 
 ## Credits
 
