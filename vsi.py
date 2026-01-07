@@ -1,4 +1,4 @@
-from ast import Dict
+from typing import Dict
 import math
 from typing import Tuple
 from PIL import Image, ImageDraw

@@ -1,4 +1,4 @@
-from ast import Dict, Tuple
+from typing import Dict, Tuple
 import os
 import re
 from classes import MapOverlay, PlacedMap, PlacedWidget, Widget
