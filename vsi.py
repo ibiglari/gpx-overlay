@@ -10,9 +10,11 @@ from utils import _parse_color_rgba
 _VSI_DIAL_CACHE_PA28: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 
 def _vsi_conf_key(gauge: Dict[str, str]) -> Tuple[Tuple[str, str], ...]:
+    """Build a stable cache key from a VSI gauge configuration dict."""
     return tuple(sorted((str(k), str(v)) for k, v in (gauge or {}).items()))
 
 def _vsi_parse_float(g: Dict[str, str], key: str, default: float) -> float:
+    """Parse a float value from a gauge dict, falling back to a default."""
     try:
         v = (g.get(key) or "").strip()
         return float(v) if v else float(default)
@@ -20,6 +22,7 @@ def _vsi_parse_float(g: Dict[str, str], key: str, default: float) -> float:
         return float(default)
 
 def _vsi_parse_int(g: Dict[str, str], key: str, default: int) -> int:
+    """Parse an int value from a gauge dict, falling back to a default."""
     try:
         v = (g.get(key) or "").strip()
         return int(float(v)) if v else int(default)
@@ -27,20 +30,20 @@ def _vsi_parse_int(g: Dict[str, str], key: str, default: int) -> int:
         return int(default)
 
 def _vsi_parse_color(g: Dict[str, str], key: str, default_hex: str) -> Tuple[int, int, int, int]:
+    """Parse a color from a gauge dict or use a default hex color."""
     return _parse_color_rgba((g.get(key) or "").strip() or default_hex)
 
 def _vsi_clamp(v: float, lo: float, hi: float) -> float:
+    """Clamp a float value into [lo, hi] for VSI calculations."""
     return lo if v < lo else hi if v > hi else v
 
 def _vsi_polar(cx: float, cy: float, r: float, ang_deg_std: float) -> Tuple[float, float]:
-    """
-    Standard math angle:
-      0° = 3 o'clock, 90° = 6 o'clock, 180° = 9 o'clock, 270° = 12 o'clock
-    """
+    """Convert a standard-angle (0°=3 o'clock) to Cartesian coordinates."""
     a = math.radians(ang_deg_std)
     return (cx + r * math.cos(a), cy + r * math.sin(a))
 
 def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Image.Image:
+    """Render and cache a PA-28 style VSI dial (no needle)."""
     size_px = int(size_px)
     key = (size_px, _vsi_conf_key(gauge))
     cached = _VSI_DIAL_CACHE_PA28.get(key)
@@ -215,12 +218,10 @@ def render_gauge_vspeed(
     s: float,
     fc: FontCache,
 ) -> None:
-    """
-    PA-28 style VSI:
-      - Proper bezel + black face
-      - 0 at 9 o'clock
-      - +max and -max meet at 3 o'clock
-      - Labels like 5/10/15/20 (hundreds of fpm)
+    """Draw a PA-28 style VSI into the given rectangle.
+
+    0 fpm is at 9 o'clock, with symmetric +max/-max at 3 o'clock and tick
+    labels in hundreds of feet per minute.
     """
 
     if vs_value is None:

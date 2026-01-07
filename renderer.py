@@ -3,6 +3,7 @@ import sys
 from typing import List, Tuple
 
 def _encoder_works(enc: str, opts: List[str]) -> bool:
+    """Return True if a given ffmpeg video encoder/option combo successfully encodes a tiny test clip."""
     cmd = [
         "ffmpeg", "-hide_banner", "-loglevel", "error",
         "-f", "lavfi", "-i", "color=c=black:s=64x64:r=30",
@@ -20,6 +21,7 @@ def _encoder_works(enc: str, opts: List[str]) -> bool:
 
 
 def _encoder_opts(enc: str) -> List[str]:
+    """Return reasonable default encoding options for a given ffmpeg encoder name."""
     if enc.endswith("_nvenc"):
         return ["-preset", "p5", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
     if enc.endswith("_videotoolbox"):
@@ -35,6 +37,11 @@ def _encoder_opts(enc: str) -> List[str]:
     return []
 
 def choose_working_encoder(prefer_hevc: bool = False) -> Tuple[str, List[str]]:
+    """Probe ffmpeg for a hardware-accelerated or software encoder that works on this platform.
+
+    Tries platform-appropriate encoders in order of preference (optionally
+    prioritising HEVC) and returns the first encoder name plus its option list.
+    """
     plat = sys.platform
     candidates: List[str] = []
 

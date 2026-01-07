@@ -29,10 +29,12 @@ MAX_ZOOM = 19
 MERCATOR_LAT_LIMIT = 85.05112878
 
 def _cache_path(z: int, x: int, y: int) -> str:
+    """Return the on-disk cache path for a given tile coordinate."""
     return os.path.join(TILE_CACHE_DIR, str(z), str(x), f"{y}.png")
 
 
 def _tile_is_fresh(path: str, min_ttl_days: int) -> bool:
+    """Return True if a cached tile file is younger than the TTL in days."""
     try:
         st = os.stat(path)
         age_s = time.time() - st.st_mtime
@@ -41,6 +43,7 @@ def _tile_is_fresh(path: str, min_ttl_days: int) -> bool:
         return False
 
 def fetch_tile(z: int, x: int, y: int) -> Image.Image:
+    """Fetch a single OSM tile, using on-disk cache with TTL and If-Modified-Since."""
     n = 2 ** z
     x_wrapped = x % n
     y_clamped = int(_clamp(y, 0, n - 1))
@@ -109,7 +112,9 @@ class TileMemCache:
 
         return img
 
+
 def latlon_to_world_px(lat: float, lon: float, z: int) -> Tuple[float, float]:
+    """Convert geographic coordinates to Web Mercator pixel coordinates at zoom z."""
     lat = _clamp(lat, -MERCATOR_LAT_LIMIT, MERCATOR_LAT_LIMIT)
     lon = ((lon + 180.0) % 360.0) - 180.0
 
@@ -120,7 +125,9 @@ def latlon_to_world_px(lat: float, lon: float, z: int) -> Tuple[float, float]:
     y = (1.0 - (math.log(math.tan(lat_rad) + (1.0 / math.cos(lat_rad))) / math.pi)) / 2.0 * n * TILE_SIZE
     return x, y
 
+
 def pick_zoom_and_view(tr: TrackData, panel_w: int, panel_h: int, pad_px: int) -> Tuple[int, float, float]:
+    """Choose a zoom level and world-space view box that fits the full track in the panel."""
     min_lat = min(tr.lat)
     max_lat = max(tr.lat)
     min_lon = min(tr.lon)
@@ -175,6 +182,10 @@ def _choose_zoom_and_scale(
     zoom_delta: int,
     zoom_factor: float,
 ) -> Tuple[int, float]:
+    """Combine configured zoom/zoom-delta/zoom-factor into a tile zoom and scale.
+
+    Folds powers of two in the scale factor into the zoom level for sharper tiles.
+    """
     z_auto, _tlx, _tly = pick_zoom_and_view(tr, panel_w, panel_h, pad_px)
 
     if zoom_override is not None:
@@ -197,9 +208,11 @@ def _choose_zoom_and_scale(
     return z, scale
 
 class MovingOSMMapRenderer:
-    """
-    Builds a map panel per-frame, keeping current position centered.
-    Draws full track (dim) + travelled portion (bright) + centered marker.
+    """Per-frame OpenStreetMap panel renderer for the moving map overlay.
+
+    Keeps the current position centered, draws the full track plus the
+    already-travelled segment with different styling, a centered marker, and
+    OSM attribution text, using a small in-memory tile cache and thread pool.
     """
     def __init__(
         self,
@@ -267,12 +280,14 @@ class MovingOSMMapRenderer:
         self.attr_font = fc.get(max(12, int(self.panel_h * 0.045)))
 
     def close(self) -> None:
+        """Shut down background tile-fetch worker threads."""
         try:
             self._ex.shutdown(wait=False, cancel_futures=True)
         except Exception:
             pass
 
     def _compose_tiles(self, top_left_x: float, top_left_y: float, raw_w: int, raw_h: int) -> Image.Image:
+        """Assemble a raw RGBA map patch from cached OSM tiles for a world-space view box."""
         x0 = top_left_x
         y0 = top_left_y
         x1 = top_left_x + raw_w
@@ -311,6 +326,12 @@ class MovingOSMMapRenderer:
         return raw
 
     def render(self, center_lat: float, center_lon: float, t_s: float) -> Image.Image:
+        """Render a full map panel for the given center position and time.
+
+        Scales/tiles OSM imagery, draws the full and travelled track segments,
+        centers a marker, applies attribution text, and draws an optional
+        border, returning an RGBA panel to composite into the main frame.
+        """
         raw_w = int(math.ceil(self.panel_w / self.scale))
         raw_h = int(math.ceil(self.panel_h / self.scale))
 

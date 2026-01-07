@@ -6,6 +6,7 @@ from PIL import ImageFont
 
 @dataclass(frozen=True)
 class TrackData:
+    """Time-aligned, smoothed track data derived from a GPX file."""
     t0: datetime
     times_s: List[float]
     lat: List[float]
@@ -17,6 +18,7 @@ class TrackData:
 
 @dataclass(frozen=True)
 class Widget:
+    """Logical widget configuration parsed from a <widget> element in layout XML."""
     type: str
     name: str
     unit: str
@@ -38,6 +40,7 @@ class Widget:
 
 @dataclass(frozen=True)
 class MapOverlay:
+    """Logical map panel configuration parsed from a <map> element in layout XML."""
     display: bool
     position: str
     width: int
@@ -62,9 +65,9 @@ class MapOverlay:
     zoom_delta: int
     zoom_factor: float
 
-
 @dataclass(frozen=True)
 class VideoSettings:
+    """Video output configuration parsed from the <video> section of layout XML."""
     width: Optional[int]                 # final output width (px)
     height: Optional[int]                # final output height (px)
     fps: Optional[int]                   # output fps
@@ -75,6 +78,7 @@ class VideoSettings:
 
 @dataclass(frozen=True)
 class Layout:
+    """Complete layout model: widgets, optional map, reference size, and video settings."""
     widgets: List[Widget]
     map: Optional[MapOverlay]
     ref_w: int
@@ -82,6 +86,8 @@ class Layout:
     video: VideoSettings
 
 class FontCache:
+    """Small font cache that prefers DejaVu/Arial-style fonts and falls back safely."""
+
     def __init__(self) -> None:
         self._cache: Dict[Tuple[int, bool], ImageFont.ImageFont] = {}
 
@@ -99,6 +105,7 @@ class FontCache:
         ]
 
     def get(self, size: int, bold: bool = False) -> ImageFont.ImageFont:
+        """Return a cached truetype font of the requested size and weight."""
         size = max(10, int(size))
         key = (size, bool(bold))
         f = self._cache.get(key)
@@ -120,6 +127,7 @@ class FontCache:
 
 @dataclass
 class PlacedWidget:
+    """A widget with concrete pixel rectangle and font sizes after layout placement."""
     widget: Widget
     rect: Tuple[int, int, int, int]  # x,y,w,h
     label_pos: Tuple[int, int]
@@ -129,5 +137,6 @@ class PlacedWidget:
 
 @dataclass
 class PlacedMap:
+    """A map overlay with a concrete pixel rectangle after layout placement."""
     map: MapOverlay
     rect: Tuple[int, int, int, int]  # x,y,w,h

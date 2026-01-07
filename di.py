@@ -10,6 +10,7 @@ _DI_OVERLAY_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 
 def _draw_pa28_airplane_outline(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float,
                                color=(235, 235, 235, 255), width: int = 4) -> None:
+    """Draw a simple PA-28-like fixed airplane outline centered at (cx, cy)."""
     # simple fixed aircraft symbol (Piper-ish outline)
     pts = [
         (0.00, -1.00), (0.10, -0.70), (0.22, -0.38), (0.75, -0.10),
@@ -24,6 +25,7 @@ def _draw_pa28_airplane_outline(d: ImageDraw.ImageDraw, cx: float, cy: float, s:
 
 
 def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
+    """Render and cache a PA-28 style heading/compass card (rotating part)."""
     cached = _DI_CARD_CACHE_SIMPLE.get(size_px)
     if cached is not None:
         return cached
@@ -117,6 +119,7 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
     return card
 
 def _render_di_overlay_pa28(size_px: int, fc) -> Image.Image:
+    """Render and cache the fixed overlay (bezel, lubber line, airplane symbol)."""
     cached = _DI_OVERLAY_CACHE_SIMPLE.get(size_px)
     if cached is not None:
         return cached
@@ -171,6 +174,7 @@ def render_gauge_heading(
     s: float,
     fc,
 ) -> None:
+    """Draw a PA-28 style heading indicator with rotating compass card."""
     x, y, w, h = rect
     size = max(64, min(w, h))
 

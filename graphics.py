@@ -4,6 +4,11 @@ from PIL import Image, ImageDraw
 from classes import FontCache, PlacedMap, PlacedWidget, VideoSettings
 
 def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Image:
+    """Construct the base background image according to <video> settings.
+
+    Respects transparent backgrounds, optional background images (scaled and
+    center-cropped), or a solid RGBA background color from the layout.
+    """
     # If you want a transparent overlay, ignore any solid background.
     # (If you want "background_image" sometimes, add a separate flag.)
     if getattr(video, "background_transparent", False):
@@ -37,6 +42,11 @@ def build_static_base(
     fc: FontCache,
     video: VideoSettings,
 ) -> Image.Image:
+    """Pre-render the static parts of a frame: background, panels, and map box.
+
+    This is called once per render and reused for each frame, with only the
+    moving map and dynamic widget contents drawn on top in the main loop.
+    """
     # background comes from layout <video> (image or solid color)
     base = _build_background(out_w, out_h, video)
     draw = ImageDraw.Draw(base)

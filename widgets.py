@@ -6,6 +6,11 @@ from utils import _cardinal_16, _fmt_duration, _interp, _interp_angle_deg
 
 
 def _norm_widget_type(wtype: str, unit: str) -> Tuple[str, str]:
+    """Normalize a widget type/unit pair to canonical internal names.
+
+    Handles aliases like "kts"/"gs"/"vsi" and fills in default units when
+    omitted, returning (normalized_type, normalized_unit).
+    """
     wt = (wtype or "").strip().lower().replace("-", "_")
     ul = (unit or "").strip().lower()
 
@@ -25,9 +30,11 @@ def _norm_widget_type(wtype: str, unit: str) -> Tuple[str, str]:
     return wt, ul
 
 def _widget_numeric(wtype: str, unit: str, t_s: float, tr: TrackData) -> Tuple[Optional[float], str]:
-    """
-    Returns (value_in_display_units, normalized_unit_string).
-    Conversions are identical to your existing _widget_value() logic.
+    """Return the numeric value for a widget at time t_s plus display unit.
+
+    Pulls the underlying quantity from TrackData (speed, altitude, vspeed,
+    heading), converts it into the requested display units, and returns
+    (value_in_display_units, normalized_unit_string).
     """
     wt = (wtype or "").strip().lower().replace("-", "_")
     ul = (unit or "").strip().lower()
@@ -78,6 +85,7 @@ def _widget_numeric(wtype: str, unit: str, t_s: float, tr: TrackData) -> Tuple[O
     return None, ul
 
 def _gauge_conf_key(gauge: Dict[str, str]) -> Tuple[Tuple[str, str], ...]:
+    """Build a stable hashable key for a gauge configuration dict."""
     # stable cache key
     return tuple(sorted((str(k), str(v)) for k, v in (gauge or {}).items()))
 
@@ -89,6 +97,12 @@ def _widget_value(
     t_s: float,
     tr: TrackData
 ) -> str:
+    """Format a widget's value as a display string at a given time.
+
+    Uses TrackData and time information to compute numeric values, then applies
+    type-specific formatting for speed, altitude, vertical speed, heading,
+    clock/date, or elapsed duration.
+    """
     wt, ul = _norm_widget_type(wtype, unit)
 
     # type aliases

@@ -8,6 +8,11 @@ from utils import _polar_cw12, _wrap_f
 _ALTIM_DIAL_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 
 def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
+    """Render and cache a PA-28 style altimeter dial (no needles).
+
+    The dial encodes hundreds-of-feet outer scale ticks/labels and is
+    supersampled for crisp rendering before downsampling to size_px.
+    """
     cached = _ALTIM_DIAL_CACHE_SIMPLE.get(size_px)
     if cached is not None:
         return cached
@@ -89,6 +94,7 @@ def render_gauge_altimeter(
     s: float,
     fc,
 ) -> None:
+    """Draw a 3-pointer PA-28 style altimeter into the given rectangle."""
     x, y, w, h = rect
     size = max(64, min(w, h))
     dial = _render_altim_dial_pa28(size, fc)

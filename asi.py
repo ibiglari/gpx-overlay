@@ -9,16 +9,11 @@ from widgets import _gauge_conf_key
 _ASI_DIAL_CACHE: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 
 def _clamp_f(v: float, lo: float, hi: float) -> float:
+    """Clamp a float into [lo, hi] for gauge math."""
     return lo if v < lo else hi if v > hi else v
 
 def _asi_ang_for(v: float, vmin: float, vmax: float, start_ang: float, sweep: float) -> float:
-    if vmax <= vmin:
-        return start_ang
-    f = (v - vmin) / (vmax - vmin)
-    f = _clamp_f(f, 0.0, 1.0)
-    return start_ang + f * sweep
-
-def _asi_ang_for(v: float, vmin: float, vmax: float, start_ang: float, sweep: float) -> float:
+    """Map a value within [vmin, vmax] to a clockwise-from-12° needle angle."""
     if vmax <= vmin:
         return start_ang
     f = (v - vmin) / (vmax - vmin)

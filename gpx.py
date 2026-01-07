@@ -35,15 +35,18 @@ KALMAN_PREFILTER_WINDOW_S = 3.0
 DISPLAY_EMA_TAU_S = 0.8
 
 def _wrap_lon(lon: float) -> float:
+    """Wrap a longitude into the [-180, 180) degree range."""
     return ((lon + 180.0) % 360.0) - 180.0
 
 def _equirect_project_m(lat_deg: float, lon_deg_unwrapped: float, lat0_deg: float, lon0_deg_unwrapped: float) -> Tuple[float, float]:
+    """Project lat/lon (degrees) into local equirectangular metres around a reference point."""
     lat0r = math.radians(lat0_deg)
     x = EARTH_R_M * math.cos(lat0r) * math.radians(lon_deg_unwrapped - lon0_deg_unwrapped)
     y = EARTH_R_M * math.radians(lat_deg - lat0_deg)
     return x, y
 
 def _equirect_unproject_deg(x_m: float, y_m: float, lat0_deg: float, lon0_deg_unwrapped: float) -> Tuple[float, float]:
+    """Invert _equirect_project_m, returning (lat, lon) in degrees with wrapped longitude."""
     lat = lat0_deg + math.degrees(y_m / EARTH_R_M)
     lon = lon0_deg_unwrapped + math.degrees(x_m / (EARTH_R_M * math.cos(math.radians(lat0_deg)) + 1e-18))
     return lat, _wrap_lon(lon)
@@ -396,6 +399,7 @@ def _bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 MAX_SLOPE_POINTS = 25  # cap points used in robust slope window (perf)
 
 def _thin_indices(j: int, k: int, max_points: int) -> List[int]:
+    """Subsample indices in [j, k] so at most max_points are used for slope."""
     m = (k - j + 1)
     if m <= max_points:
         return list(range(j, k + 1))
@@ -406,6 +410,7 @@ def _thin_indices(j: int, k: int, max_points: int) -> List[int]:
     return inds
 
 def _theil_sen_slope(times_s: List[float], values: List[float], j: int, k: int) -> Optional[float]:
+    """Robust Theil–Sen slope estimate over a limited window [j, k]."""
     if k <= j:
         return None
     inds = _thin_indices(j, k, MAX_SLOPE_POINTS)
@@ -425,6 +430,7 @@ def _theil_sen_slope(times_s: List[float], values: List[float], j: int, k: int) 
     return float(statistics.median(slopes))
 
 def _window_bounds_no_gap(times_s: List[float], i: int, half_window_s: float, gap_break_s: float) -> Tuple[int, int]:
+    """Find a time window around index i bounded by gaps and half_window_s."""
     n = len(times_s)
     t0 = times_s[i]
 
@@ -454,6 +460,7 @@ def _robust_local_slope(
     min_window_dt_s: float,
     gap_break_s: float,
 ) -> float:
+    """Estimate a local derivative using adaptive windows and Theil–Sen if possible."""
     n = len(times_s)
     if n < 2:
         return 0.0
@@ -487,6 +494,12 @@ def _robust_local_slope(
     return float(s)
 
 def load_gpx_track(path: str) -> TrackData:
+    """Load a GPX file and return smoothed, gap-aware TrackData for rendering.
+
+    Handles duplicate timestamps, longitude unwrapping, robust motion estimation
+    (Kalman RTS by default or Theil–Sen fallback), and computes speed,
+    vertical speed, and heading time series in TrackData.
+    """
     tree = ET.parse(path)
     root = tree.getroot()
     ns = {"gpx": "http://www.topografix.com/GPX/1/1"}

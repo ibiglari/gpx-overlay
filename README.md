@@ -27,7 +27,7 @@ This repo is intentionally simple: one main script (`gpxoverlay_monolith.py`) pl
 - Python packages:
   - `Pillow`
   - `tqdm`
-- **ffmpeg** available on `PATH`
+- **ffmpeg** available on `PATH` (with ProRes support)
 
 Install Python deps:
 
@@ -38,8 +38,23 @@ python -m pip install pillow tqdm
 
 Install ffmpeg:
 - macOS (Homebrew): `brew install ffmpeg`
-- Linux: install via your package manager (ensure it includes ProRes encoders)
+- Linux: install via your package manager
 - Windows: install ffmpeg and add it to `PATH`
+
+## Command line
+
+```
+python gpxoverlay_monolith.py -l LAYOUT.xml -g TRACK.gpx -o overlay.mov [--max-frames N]
+```
+
+Arguments:
+- `-l / --layout` : Layout XML file.
+- `-g / --gpx` : Input GPX track.
+- `-o / --output` : Output file path (**use `.mov`** for ProRes + alpha).
+- `--max-frames N` : Optional hard limit on rendered frames (omit for full length).
+
+Path handling:
+- Relative paths are resolved **relative to the script directory**, so you can run the CLI from any working directory.
 
 ## Quick start
 
@@ -49,9 +64,15 @@ From the repo directory:
 python gpxoverlay_monolith.py   -l layout-3840x2160-flying.xml   -g path/to/track.gpx   -o output/overlay.mov
 ```
 
+Fast iteration (render first 10 seconds at 30fps):
+
+```bash
+python gpxoverlay_monolith.py   -l layout-3840x2160-flying.xml   -g path/to/track.gpx   -o output/overlay.mov   --max-frames 300
+```
+
 Notes:
-- The current pipeline is **RGBA → ProRes 4444**, so **use `.mov`**.
-- Run from the project folder so the `tile_cache/` directory lands in a predictable place.
+- The encoder pipeline is **raw RGBA → ProRes 4444**, so **use `.mov`**.
+- First run may be slower while the map tile cache warms up.
 
 ## Layout XML
 
@@ -89,7 +110,7 @@ A layout file looks like this (see `layout-3840x2160-flying.xml`):
 
 ### `<video>` options
 
-- `width`, `height`, `fps` — output video parameters (width/height will be coerced to even values when needed).
+- `width`, `height`, `fps` — output video parameters (width/height may be coerced to even values when needed).
 - `transparent_background` — when `true`, the renderer builds a fully transparent base frame (ideal for overlays).
 - `background-color` — RGBA hex (`#RRGGBBAA`) for a solid background when not transparent.
 - `background-image` — optional image (scaled to fill and center-cropped).
@@ -113,7 +134,7 @@ Common styling controls:
 - `<border>`, `<border-color>`
 - `<background-color>`
 - `<text-shadow>`
-- `<with-label>` (currently labels aren’t drawn in the main loop, but this remains for layout compatibility)
+- `<with-label>` (kept for layout compatibility)
 - `<with-unit>` (controls whether the unit text is shown for digital widgets)
 - `<render>`: `digital` (default) or `analog`
 
@@ -171,80 +192,54 @@ Vertical speed commonly uses:
 The map panel renders OpenStreetMap tiles and draws the track.
 
 Key options:
-
 - `display="true|false"`
 - `position`: `bottom-left`, `bottom-right`, `top-right`, etc.
-- `width`, `height`, `<margin>`, `<border>`, `<border-color>`, `<background-color>`
-- `zoom` — fixed zoom (optional). If omitted, the renderer can pick an appropriate zoom from the track.
-- `factor` / `zoom-factor` — additional scaling factor (useful for “closer” map without changing the tile zoom)
-- `zoom-delta` — small integer adjustment on top of the chosen zoom (optional)
-- `marker`, `marker-fill-color`, `marker-outline-color`
-- `path-thick`, `path-border`, and the `path-*` colors for track styling
+- `width`, `height`, `position`, `margin`, `border`, colors – same idea as widgets.
+- `zoom` – base zoom level; if omitted, an automatic zoom is chosen from the track.
+- `factor` – additional zoom factor (powers of two folded into the tile zoom when possible).
+- `marker` and marker colors – style of the current‑position marker.
+- `path-*` – line widths and colors for full and travelled track.
 
-## OpenStreetMap tile usage & caching (important)
+The moving map is implemented by `osm.py` and `MovingOSMMapRenderer`, which keeps the current position centered within the panel and draws full+partial track paths.
 
-Tiles are fetched from:
+## Map Tiles & Caching
 
-- `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
+OpenStreetMap tiles are fetched via HTTP and cached on disk:
 
-Caching:
-- Disk cache directory: `tile_cache/`
-- Minimum TTL: **7 days**
-- Cached path format: `tile_cache/{z}/{x}/{y}.png`
+- Cache root: `tile_cache/`
+- Layout: `tile_cache/{z}/{x}/{y}.png`
+- Minimum TTL is controlled in `osm.py` (default: 7 days)
 
-User-Agent:
-- The code sets a User-Agent string in `osm.py` (`OSM_USER_AGENT`).
-- **You should change it** to identify your project and provide a contact method, per OSM tile usage policy.
+If a tile exists and is still considered "fresh", it is reused from disk; otherwise the code fetches an updated version.
 
-Attribution:
-- The map panel renders: `© OpenStreetMap contributors`
+The user agent and attribution string are set in `osm.py` and the map panel renders the required `© OpenStreetMap contributors` attribution text.
 
-Please follow the OpenStreetMap tile usage policy.
+To work fully offline, you can pre‑populate `tile_cache/` with the tiles you need.
 
-## Performance tips
+## Internals & Module Overview
 
-- First run may be slower while the tile cache warms up.
-- If you don’t need the map, disable it: `<map ... display="false">`.
-- For quick layout iteration, temporarily reduce:
-  - output resolution in `<video>`
-  - `<fps>`
-  - or test with a shorter GPX file segment
+- `gpxoverlay_monolith.py` – main script; config constants, orchestration, and main render loop.
+- `layout.py` – parses the XML layout and produces a `Layout`/`VideoSettings` object and placed widgets/map.
+- `classes.py` – dataclasses for track data, widgets, map overlay, video settings, and layout; plus font cache.
+- `graphics.py` – builds the static background frame and widget/map panels (`build_static_base`).
+- `widgets.py` – converts track data into numeric values and formatted strings for each widget type.
+- `asi.py`, `alt.py`, `vsi.py`, `di.py` – analog gauge renderers (airspeed, altimeter, vertical speed, heading).
+- `gpx.py` – GPX loader and motion processing: smoothing, Kalman/robust estimation of position/speed/vspeed/heading.
+- `osm.py` – OpenStreetMap integration: tile fetching/caching, world‑pixel math, moving map renderer.
+- `renderer.py` – encoder probing utilities (helper functions; current default output is ProRes 4444 `.mov`).
+- `utils.py` – shared math helpers (interpolation, color parsing, polar coordinates, clamping, etc.).
+- `layout-3840x2160-flying.xml` – example layout for a 3840×2160 (4K) flight panel overlay.
 
-## Troubleshooting
+## Tips & Troubleshooting
 
-**`TypeError: 'type' object is not subscriptable`**
-- You’re almost certainly running an older Python. Use **Python 3.10+**.
-
-**`ffmpeg not found on PATH`**
-- Install ffmpeg and ensure it’s available as `ffmpeg` in your terminal.
-
-**Output has a solid background instead of transparency**
-- Ensure the layout has:
-  ```xml
-  <transparent_background>True</transparent_background>
-  ```
-- Use a `.mov` output (the current encoder pipeline is ProRes + alpha).
-
-**Map tiles not loading**
-- Check network access.
-- Make sure you updated `OSM_USER_AGENT` in `osm.py`.
-- Re-run to populate `tile_cache/`.
-
-## Repo structure
-
-- `gpxoverlay_monolith.py` — main entry point (parses args, renders frames, pipes to ffmpeg)
-- `layout.py` — XML parsing + widget/map placement
-- `gpx.py` — GPX parsing + motion estimation/smoothing (default: Kalman RTS)
-- `osm.py` — tile fetching/caching + moving map renderer
-- `asi.py`, `alt.py`, `vsi.py`, `di.py` — analog gauge renderers
-- `graphics.py` — static background/panel rendering
-- `widgets.py` — value extraction/formatting per widget type
-- `renderer.py` — encoder probing utilities (kept for experimentation/expansion)
-- `utils.py` — shared helpers + CLI argument parsing
+- **Performance / testing**: use `--max-frames` (e.g. `--max-frames 300`) to test layouts without rendering the full track.
+- **Time zone handling**: set `SHOW_UTC` in `gpxoverlay_monolith.py` to `False` to display local time for `time`/`date` widgets when GPX timestamps include timezone information.
+- **ProRes encoding**: macOS uses `prores_videotoolbox` when available; other platforms fall back to `prores_ks`. If `ffmpeg` can’t find either encoder, install a fuller ffmpeg build.
+- **Missing tiles**: if map tiles fail to load, check network connectivity and ensure your User-Agent complies with OpenStreetMap usage policies.
 
 ## License
 
-MPL 2.0
+No license has been selected yet. Before publishing to GitHub, add a `LICENSE` file (MIT/Apache-2.0/GPL/etc.) that matches how you want others to use the code.
 
 ## Credits
 

@@ -9,9 +9,17 @@ from classes import Layout, VideoSettings
 from utils import _parse_color_rgba
 
 def _get_text(e: ET.Element) -> str:
+    """Return the trimmed text contents of an XML element.
+
+    Safely handles missing text by returning an empty string.
+    """
     return (e.text or "").strip()
 
 def _parse_aspect_ratio(s: str) -> Optional[float]:
+    """Parse an aspect ratio string like "16:9" or "1.777" into a float.
+
+    Returns None on invalid or empty input.
+    """
     t = (s or "").strip()
     if not t:
         return None
@@ -31,9 +39,12 @@ def _parse_aspect_ratio(s: str) -> Optional[float]:
         return r if r > 0.0 else None
     except Exception:
         return None
-
-
 def _resolve_layout_relative_path(layout_path: str, maybe_rel: str) -> str:
+    """Resolve a possibly relative path from layout XML against the layout file.
+
+    Expands user home, preserves absolute paths, and joins relative paths with
+    the directory containing the layout XML file.
+    """
     p = (maybe_rel or "").strip()
     if not p:
         return ""
@@ -41,9 +52,12 @@ def _resolve_layout_relative_path(layout_path: str, maybe_rel: str) -> str:
     if os.path.isabs(p):
         return p
     return os.path.normpath(os.path.join(os.path.dirname(layout_path), p))
-
-
 def _coerce_even_positive(n: Optional[int]) -> Optional[int]:
+    """Coerce an integer to a positive even value suitable for video dimensions.
+
+    Returns None for non-positive or missing values and rounds odd values down
+    to the nearest even integer (with a minimum of 2).
+    """
     if n is None:
         return None
     v = int(n)
@@ -53,9 +67,18 @@ def _coerce_even_positive(n: Optional[int]) -> Optional[int]:
     if v & 1:
         v -= 1
     return v if v >= 2 else None
-
-
 def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
+    """Parse a layout XML file into a Layout model.
+
+    Reads <video>, <widget>, and <map> elements, applies defaults and
+    conveniences (like <resolution> and aspect ratio), and returns a Layout
+    describing widgets, optional map, reference resolution, and video settings.
+
+    Args:
+        path: Path to the layout XML file.
+        default_ref: Fallback (width, height) reference resolution when none is
+            encoded in the file name.
+    """
     ref_w, ref_h = default_ref
     m = re.search(r"(\d{3,5})x(\d{3,5})", os.path.basename(path))
     if m:
@@ -268,6 +291,17 @@ def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
     return Layout(widgets=widgets, map=map_overlay, ref_w=ref_w, ref_h=ref_h, video=video)
 
 def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWidget], Optional[PlacedMap], float, float]:
+    """Place logical widgets and map into concrete rectangles for a given output size.
+
+    Scales the layout reference resolution to the requested output dimensions,
+    groups widgets by position/align, and returns PlacedWidget/PlacedMap
+    objects plus the x/y scale factors.
+
+    Args:
+        layout: Parsed layout model.
+        out_w: Output video width in pixels.
+        out_h: Output video height in pixels.
+    """
     sx = out_w / layout.ref_w
     sy = out_h / layout.ref_h
     s = min(sx, sy)
@@ -279,6 +313,7 @@ def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWid
     placed_widgets: List[PlacedWidget] = []
 
     def _mk_placed(w: Widget, x: int, y: int, ww: int, hh: int) -> None:
+        """Create a PlacedWidget for a widget at the given rectangle."""
         pad = int(round(w.padding * s))
         label_fs = int(hh * 0.23)
         value_fs = int(hh * 0.55)
@@ -288,6 +323,7 @@ def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWid
         placed_widgets.append(PlacedWidget(w, rect, label_pos, label_fs, value_fs, unit_fs))
 
     def _place_vertical_right(ws: List[Widget]) -> None:
+        """Stack widgets vertically along the right edge with per-widget margins."""
         y = 0
         for idx, w in enumerate(ws):
             ww = int(round(w.width * sx))
@@ -302,6 +338,7 @@ def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWid
             _mk_placed(w, x, y, ww, hh)
 
     def _place_vertical_left(ws: List[Widget]) -> None:
+        """Stack widgets vertically along the left edge with per-widget margins."""
         y = 0
         for idx, w in enumerate(ws):
             ww = int(round(w.width * sx))
@@ -316,6 +353,13 @@ def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWid
             _mk_placed(w, x, y, ww, hh)
 
     def _place_horizontal(ws: List[Widget], top: bool, anchor: str) -> None:
+        """Lay out a horizontal row of widgets at top or bottom with alignment.
+
+        Args:
+            ws: Widgets in this row.
+            top: Whether the row is anchored to the top (else bottom).
+            anchor: Horizontal anchor: "left", "center", or "right".
+        """
         if not ws:
             return
 

@@ -24,15 +24,8 @@ from vsi import render_gauge_vspeed
 from widgets import _norm_widget_type, _widget_numeric, _widget_value
 from asi import render_gauge_speed
 
-INPUT_GPX = "../Downloads/853c7bdf-0ca2-4b72-9810-e343007a5a21.gpx"
-LAYOUT_XML = "layout-3840x2160-flying.xml"
-OUTPUT_MP4 = "overlay_black.mov"
-
 # Output video
-OUT_W = 3840
-OUT_H = 2160
 FPS = 30
-MAX_FRAMES: Optional[int] = None  # None for full length
 
 # Layout reference resolution (scaled to output)
 LAYOUT_REF_W = 3840
@@ -40,15 +33,22 @@ LAYOUT_REF_H = 2160
 
 SHOW_UTC = True  # if False, show local time for widgets of type "time"/"date"
 
-# =========================
-# Main render loop
-# =========================
+def render_video(gpx_path: str, layout_path: str, out_path: str, max_frames: Optional[int] = None) -> None:
+    """Render an overlay video from a GPX track and layout XML to a ProRes 4444 MOV.
 
-def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
+    This loads and smooths the GPX data, parses and places the layout, builds a static
+    background frame, then iterates over time to draw the moving map and widgets while
+    streaming raw RGBA frames into an ffmpeg ProRes encoder.
+
+    Args:
+        gpx_path: Path to the input GPX file containing the flight/track.
+        layout_path: Path to the XML layout describing video, widgets, and map.
+        out_path: Destination MOV file path (ProRes 4444 with alpha).
+    """
     tr = load_gpx_track(gpx_path)
     layout = parse_layout_xml(layout_path, default_ref=(LAYOUT_REF_W, LAYOUT_REF_H))
-    out_w = layout.video.width or OUT_W
-    out_h = layout.video.height or OUT_H
+    out_w = layout.video.width or LAYOUT_REF_W
+    out_h = layout.video.height or LAYOUT_REF_H
     fps = layout.video.fps or FPS
 
     placed_widgets, placed_map, sx, sy = place_layout(layout, out_w, out_h)
@@ -94,8 +94,6 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
             tile_mem_max=256,
         )
 
-    enc, enc_opts = choose_working_encoder(prefer_hevc=False)
-
     use_vtb = ffmpeg_has_encoder("prores_videotoolbox")
     prores_enc = "prores_videotoolbox" if use_vtb else "prores_ks"
 
@@ -137,9 +135,15 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
 
     duration_s = tr.times_s[-1]
     total_frames = int(math.ceil(duration_s * fps))
-
-    if MAX_FRAMES is not None:
-        total_frames = min(total_frames, MAX_FRAMES)
+    effective_max = max_frames
+    if effective_max is not None:
+        if effective_max <= 0:
+            # Treat 0/negative as "no limit" rather than erroring out.
+            effective_max = None
+        else:
+            total_frames = min(total_frames, effective_max)
+    if effective_max is not None:
+        total_frames = min(total_frames, max_frames)
 
     s = min(sx, sy)
 
@@ -250,11 +254,21 @@ def render_video(gpx_path: str, layout_path: str, out_path: str) -> None:
     print("[info] done")
 
 def main() -> None:
+    """CLI entry point.
+
+    Parses arguments, resolves and validates paths, checks that ffmpeg is
+    available on PATH, and then invokes render_video() to generate the overlay.
+    """
     args = parse_args()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
     def to_abs(p: str) -> str:
+        """Resolve a user-supplied path to an absolute path.
+
+        Expands tildes and, if the path is relative, treats it as relative to
+        the script directory so the CLI can be run from any working directory.
+        """
         p = os.path.expanduser(p)
         if not os.path.isabs(p):
             p = os.path.join(script_dir, p)
@@ -263,6 +277,7 @@ def main() -> None:
     gpx_path = to_abs(args.gpx)
     layout_path = to_abs(args.layout)
     out_path = to_abs(args.output)
+    effective_max_frames = args.max_frames
 
     # Now do all checks using absolute paths
     for fp in (gpx_path, layout_path):
@@ -283,7 +298,7 @@ def main() -> None:
     except Exception as e:
         raise RuntimeError("ffmpeg not found on PATH. Install ffmpeg and try again.") from e
 
-    render_video(gpx_path, layout_path, out_path)
+    render_video(gpx_path, layout_path, out_path, effective_max_frames)
 
 if __name__ == "__main__":
     main()
