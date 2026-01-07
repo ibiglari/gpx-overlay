@@ -246,10 +246,3 @@ To work fully offline, you can pre‑populate `tile_cache/` with the tiles you n
 - **Encoder selection**: the script will try hardware encoders (e.g. `*_videotoolbox` on macOS) first and automatically fall back to `libx264` if needed.
 - **Missing tiles**: if map tiles fail to load, check network connectivity and that you have not exceeded OpenStreetMap usage policies.
 
----
-
-## Future Ideas
-
-- CLI arguments instead of only editing constants in `gpxoverlay_monolith.py`
-- Additional widget types (e.g. G‑meter, fuel, engine gauges) driven by extended data sources
-- Multiple layout profiles and automatic selection based on input aspect ratio
