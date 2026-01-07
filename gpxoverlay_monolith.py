@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 
+# GPXOverlay Monolithic Renderer v1.0
+# This script combines GPX track loading, layout parsing, map rendering,
+# widget rendering, and video encoding.
+
 import math
 import os
 import subprocess
