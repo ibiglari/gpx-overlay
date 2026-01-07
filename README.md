@@ -21,6 +21,9 @@ This repo is intentionally simple: one main script (`gpxoverlay_monolith.py`) pl
   - macOS: prefers `prores_videotoolbox` if available
   - other platforms: falls back to `prores_ks`
 
+## Sample
+[Sample video](https://youtu.be/FjR7kr3K2vE) with flight log extracted out of Garmin Pilot in a Cessna 172N.
+
 ## Requirements
 
 - **Python 3.10+**
