@@ -244,7 +244,7 @@ Please follow the OpenStreetMap tile usage policy.
 
 ## License
 
-No license has been selected yet. Before publishing to GitHub, add a `LICENSE` file (MIT/Apache-2.0/GPL/etc.) that matches how you want others to use the code.
+MPL 2.0
 
 ## Credits
 
