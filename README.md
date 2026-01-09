@@ -47,14 +47,14 @@ Install ffmpeg:
 ## Command line
 
 ```
-python gpxoverlay_monolith.py -l LAYOUT.xml -g TRACK.gpx -o overlay.mov [--max-frames N]
+python gpxoverlay_monolith.py -l LAYOUT.xml -g TRACK.gpx -o overlay.mov [-m N]
 ```
 
 Arguments:
 - `-l / --layout` : Layout XML file.
 - `-g / --gpx` : Input GPX track.
 - `-o / --output` : Output file path (**use `.mov`** for ProRes + alpha).
-- `--max-frames N` : Optional hard limit on rendered frames (omit for full length).
+- `-m / --max-frames N` : Optional hard limit on rendered frames (omit for full length).
 
 Path handling:
 - Relative paths are resolved **relative to the script directory**, so you can run the CLI from any working directory.

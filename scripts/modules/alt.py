@@ -7,6 +7,7 @@ from modules.utils import _polar_cw12, _wrap_f
 
 _ALTIM_DIAL_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 
+
 def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
     """Render and cache a PA-28 style altimeter dial (no needles).
 
@@ -26,9 +27,9 @@ def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
 
     r_outer = int(W * 0.49)
     r_bezel = int(W * 0.47)
-    r_face  = int(W * 0.44)
+    r_face = int(W * 0.44)
     r_ticks = int(W * 0.40)
-    r_nums  = int(W * 0.30)
+    r_nums = int(W * 0.30)
 
     d.ellipse([cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer], fill=(25, 25, 25, 255))
     d.ellipse([cx - r_bezel, cy - r_bezel, cx + r_bezel, cy + r_bezel],
@@ -45,7 +46,6 @@ def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
     tick_major = int(r_ticks - W * 0.060)
 
     font_num = fc.get(max(12, int(W * 0.105)), bold=True)
-    font_top = fc.get(max(10, int(W * 0.060)), bold=True)
 
     v = 0.0
     while v <= 1000.0 + 1e-9:
@@ -54,7 +54,7 @@ def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
 
         r_in = tick_major if is_major else tick_minor
         p_out = _polar_cw12(cx, cy, tick_outer, a)
-        p_in  = _polar_cw12(cx, cy, r_in, a)
+        p_in = _polar_cw12(cx, cy, r_in, a)
 
         w_tick = max(SS * 2, int(W * (0.007 if is_major else 0.005)))
         d.line([p_in, p_out], fill=(240, 240, 240, 255), width=w_tick)
@@ -78,12 +78,14 @@ def _render_altim_dial_pa28(size_px: int, fc) -> Image.Image:
     tw, th = (bb[2] - bb[0]), (bb[3] - bb[1])
 
     y_pos = cy + int(W * 0.20)  # moved higher (was 0.26)
-    d.text((cx - tw / 2 - bb[0], y_pos - th / 2 - bb[1]),
+    d.text(
+        (cx - tw / 2 - bb[0], y_pos - th / 2 - bb[1]),
         label, font=font_100, fill=(230, 230, 230, 255))
 
     dial = img.resize((size_px, size_px), resample=Image.LANCZOS)
     _ALTIM_DIAL_CACHE_SIMPLE[size_px] = dial
     return dial
+
 
 def render_gauge_altimeter(
     frame: Image.Image,
@@ -114,9 +116,9 @@ def render_gauge_altimeter(
     r_hub = size * 0.055
 
     def needle(angle_cw12: float, r_tip: float, r_back: float, half_w: float, color) -> None:
-        tip  = _polar_cw12(cx, cy, r_tip, angle_cw12)
+        tip = _polar_cw12(cx, cy, r_tip, angle_cw12)
         left = _polar_cw12(cx, cy, half_w, angle_cw12 - 90.0)
-        right= _polar_cw12(cx, cy, half_w, angle_cw12 + 90.0)
+        right = _polar_cw12(cx, cy, half_w, angle_cw12 + 90.0)
         back = _polar_cw12(cx, cy, r_back, angle_cw12 + 180.0)
         d.polygon([left, tip, right, back], fill=color)
 
@@ -126,7 +128,7 @@ def render_gauge_altimeter(
     # - short (ten-thousands): 1 rev / 100,000 ft
     a_hund = start_ang + (_wrap_f(alt_ft, 0.0, 1000.0) / 1000.0) * sweep
     a_thou = start_ang + (_wrap_f(alt_ft, 0.0, 10000.0) / 10000.0) * sweep
-    a_ttk  = start_ang + (_wrap_f(alt_ft, 0.0, 100000.0) / 100000.0) * sweep
+    a_ttk = start_ang + (_wrap_f(alt_ft, 0.0, 100000.0) / 100000.0) * sweep
 
     needle(a_ttk,  r_ticks * 0.55, r_hub * 0.30, r_hub * 0.16, (220, 220, 220, 255))
     needle(a_thou, r_ticks * 0.75, r_hub * 0.22, r_hub * 0.18, (230, 230, 230, 255))

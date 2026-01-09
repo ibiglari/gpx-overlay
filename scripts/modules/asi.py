@@ -8,9 +8,11 @@ from modules.widgets import _gauge_conf_key
 
 _ASI_DIAL_CACHE: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 
+
 def _clamp_f(v: float, lo: float, hi: float) -> float:
     """Clamp a float into [lo, hi] for gauge math."""
     return lo if v < lo else hi if v > hi else v
+
 
 def _asi_ang_for(v: float, vmin: float, vmax: float, start_ang: float, sweep: float) -> float:
     """Map a value within [vmin, vmax] to a clockwise-from-12° needle angle."""
@@ -19,6 +21,7 @@ def _asi_ang_for(v: float, vmin: float, vmax: float, start_ang: float, sweep: fl
     f = (v - vmin) / (vmax - vmin)
     f = _clamp_f(f, 0.0, 1.0)
     return start_ang + f * sweep
+
 
 def _render_asi_dial(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Image.Image:
     """
@@ -62,13 +65,15 @@ def _render_asi_dial(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Imag
     # geometry
     r_outer = int(W * 0.49)
     r_bezel = int(W * 0.47)
-    r_face  = int(W * 0.44)
+    r_face = int(W * 0.44)
     r_ticks = int(W * 0.41)
-    r_nums  = int(W * 0.30)
+    r_nums = int(W * 0.30)
 
     # bezel + face
     d.ellipse([cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer], fill=(25, 25, 25, 255))
-    d.ellipse([cx - r_bezel, cy - r_bezel, cx + r_bezel, cy + r_bezel], outline=(120, 120, 120, 255), width=max(2, SS * 2))
+    d.ellipse([cx - r_bezel, cy - r_bezel, cx + r_bezel, cy + r_bezel],
+              outline=(120, 120, 120, 255),
+              width=max(2, SS * 2))
     d.ellipse([cx - r_face,  cy - r_face,  cx + r_face,  cy + r_face],  fill=(10, 10, 10, 255))
 
     # arcs are drawn as thick polylines for consistent look
@@ -107,7 +112,7 @@ def _render_asi_dial(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Imag
 
     step = max(1.0, min(minor, major))
     start_v = math.floor(vmin / step) * step
-    end_v   = math.ceil(vmax / step) * step
+    end_v = math.ceil(vmax / step) * step
 
     v = start_v
     while v <= end_v + 1e-9:
@@ -119,7 +124,7 @@ def _render_asi_dial(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Imag
 
         r_in = tick_major if is_major else tick_minor
         p_out = _polar_cw12(cx, cy, tick_outer, a)
-        p_in  = _polar_cw12(cx, cy, r_in, a)
+        p_in = _polar_cw12(cx, cy, r_in, a)
 
         d.line([p_in, p_out], fill=(240, 240, 240, 255), width=max(SS * 2, int(W * 0.006)))
 
@@ -137,12 +142,14 @@ def _render_asi_dial(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Imag
     font_units = fc.get(max(12, int(W * 0.08)), bold=False)
     ub = d.textbbox((0, 0), units, font=font_units)
     uw, uh = (ub[2] - ub[0]), (ub[3] - ub[1])
-    d.text((cx - uw / 2 - ub[0], cy + int(W * 0.19) - uh / 2 - ub[1]), units, font=font_units, fill=(240, 240, 240, 255))
+    d.text((cx - uw / 2 - ub[0], cy + int(W * 0.19) - uh / 2 - ub[1]),
+           units, font=font_units, fill=(240, 240, 240, 255))
 
     # downsample to final size
     dial = img.resize((size_px, size_px), resample=Image.LANCZOS)
     _ASI_DIAL_CACHE[key] = dial
     return dial
+
 
 def render_gauge_speed(
     frame: Image.Image,
@@ -182,20 +189,22 @@ def render_gauge_speed(
 
     sp_kts = _clamp_f(sp_kts, vmin, vmax)
 
-    SS = 1
     cx = cy = size * 0.5
     r_ticks = size * 0.41
     r_hub = size * 0.055
 
     a = _asi_ang_for(sp_kts, vmin, vmax, start_ang, sweep)
 
-    tip  = _polar_cw12(cx, cy, r_ticks - size * 0.06, a)
+    tip = _polar_cw12(cx, cy, r_ticks - size * 0.06, a)
     left = _polar_cw12(cx, cy, r_hub * 0.55, a - 90.0)
-    right= _polar_cw12(cx, cy, r_hub * 0.55, a + 90.0)
+    right = _polar_cw12(cx, cy, r_hub * 0.55, a + 90.0)
     base = _polar_cw12(cx, cy, r_hub * 0.15, a + 180.0)
 
     d.polygon([left, tip, right, base], fill=(235, 50, 50, 255))
-    d.ellipse([cx - r_hub, cy - r_hub, cx + r_hub, cy + r_hub], fill=(20, 20, 20, 255), outline=(220, 220, 220, 255), width=max(2, int(size * 0.01)))
+    d.ellipse([cx - r_hub, cy - r_hub, cx + r_hub, cy + r_hub],
+              fill=(20, 20, 20, 255),
+              outline=(220, 220, 220, 255),
+              width=max(2, int(size * 0.01)))
 
     # Composite dial + needle into frame (centered in rect)
     composed = dial.copy()

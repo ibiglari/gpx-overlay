@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 from PIL import ImageFont
 
+
 @dataclass(frozen=True)
 class TrackData:
     """Time-aligned, smoothed track data derived from a GPX file."""
@@ -14,6 +15,7 @@ class TrackData:
     speed_mps: List[float]
     vspeed_mps: List[float]
     heading_deg: List[float]
+
 
 @dataclass(frozen=True)
 class Widget:
@@ -36,6 +38,7 @@ class Widget:
     with_unit: bool
     render: str                  # "digital" (default) or "analog"
     gauge: Dict[str, str]        # params from <gauge>...</gauge>
+
 
 @dataclass(frozen=True)
 class MapOverlay:
@@ -64,6 +67,7 @@ class MapOverlay:
     zoom_delta: int
     zoom_factor: float
 
+
 @dataclass(frozen=True)
 class VideoSettings:
     """Video output configuration parsed from the <video> section of layout XML."""
@@ -75,6 +79,7 @@ class VideoSettings:
     background_color: Tuple[int, int, int, int]  # RGBA
     background_image: Optional[str]      # path to image; overrides background_color if set
 
+
 @dataclass(frozen=True)
 class Layout:
     """Complete layout model: widgets, optional map, reference size, and video settings."""
@@ -83,6 +88,7 @@ class Layout:
     ref_w: int
     ref_h: int
     video: VideoSettings
+
 
 class FontCache:
     """Small font cache that prefers DejaVu/Arial-style fonts and falls back safely."""
@@ -124,6 +130,7 @@ class FontCache:
         self._cache[key] = f
         return f
 
+
 @dataclass
 class PlacedWidget:
     """A widget with concrete pixel rectangle and font sizes after layout placement."""
@@ -133,6 +140,7 @@ class PlacedWidget:
     label_fs: int
     value_fs: int
     unit_fs: int
+
 
 @dataclass
 class PlacedMap:

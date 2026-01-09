@@ -22,7 +22,6 @@ from modules.gpx import MOTION_METHOD, load_gpx_track
 from modules.graphics import build_static_base
 from modules.layout import parse_layout_xml, place_layout
 from modules.osm import OSM_ATTRIBUTION_TEXT, MovingOSMMapRenderer
-from modules.renderer import choose_working_encoder
 from modules.utils import _interp, ffmpeg_has_encoder, parse_args
 from modules.vsi import render_gauge_vspeed
 from modules.widgets import _norm_widget_type, _widget_numeric, _widget_value
@@ -36,6 +35,7 @@ LAYOUT_REF_W = 3840
 LAYOUT_REF_H = 2160
 
 SHOW_UTC = True  # if False, show local time for widgets of type "time"/"date"
+
 
 def render_video(gpx_path: str, layout_path: str, out_path: str, max_frames: Optional[int] = None) -> None:
     """Render an overlay video from a GPX track and layout XML to a ProRes 4444 MOV.
@@ -129,7 +129,6 @@ def render_video(gpx_path: str, layout_path: str, out_path: str, max_frames: Opt
         ]
 
     cmd += [out_path]  # must be .mov
-
 
     print(f"[info] motion method: {MOTION_METHOD}")
     print(f"[info] prores encoder: {prores_enc}")
@@ -226,7 +225,6 @@ def render_video(gpx_path: str, layout_path: str, out_path: str, max_frames: Opt
                     if unit_txt:
                         au, du = uf.getmetrics()
                         ub = dr.textbbox((0, 0), unit_txt, font=uf)
-                        unit_w = ub[2] - ub[0]
 
                         value_right = vx + val_w
                         ux = int(round(value_right + gap - ub[0]))
@@ -256,6 +254,7 @@ def render_video(gpx_path: str, layout_path: str, out_path: str, max_frames: Opt
         raise RuntimeError(f"ffmpeg failed (rc={rc}). stderr:\n{err[:2000]}")
 
     print("[info] done")
+
 
 def main() -> None:
     """CLI entry point.
@@ -303,6 +302,7 @@ def main() -> None:
         raise RuntimeError("ffmpeg not found on PATH. Install ffmpeg and try again.") from e
 
     render_video(gpx_path, layout_path, out_path, effective_max_frames)
+
 
 if __name__ == "__main__":
     main()
