@@ -28,6 +28,7 @@ TILE_SIZE = 256
 MAX_ZOOM = 19
 MERCATOR_LAT_LIMIT = 85.05112878
 
+
 def _cache_path(z: int, x: int, y: int) -> str:
     """Return the on-disk cache path for a given tile coordinate."""
     return os.path.join(TILE_CACHE_DIR, str(z), str(x), f"{y}.png")
@@ -41,6 +42,7 @@ def _tile_is_fresh(path: str, min_ttl_days: int) -> bool:
         return age_s < (min_ttl_days * 86400)
     except Exception:
         return False
+
 
 def fetch_tile(z: int, x: int, y: int) -> Image.Image:
     """Fetch a single OSM tile, using on-disk cache with TTL and If-Modified-Since."""
@@ -173,6 +175,7 @@ def pick_zoom_and_view(tr: TrackData, panel_w: int, panel_h: int, pad_px: int) -
 
     return best_z, top_left_x, top_left_y
 
+
 def _choose_zoom_and_scale(
     tr: TrackData,
     panel_w: int,
@@ -206,6 +209,7 @@ def _choose_zoom_and_scale(
         z -= 1
 
     return z, scale
+
 
 class MovingOSMMapRenderer:
     """Per-frame OpenStreetMap panel renderer for the moving map overlay.

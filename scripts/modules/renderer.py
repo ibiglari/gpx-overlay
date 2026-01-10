@@ -2,6 +2,7 @@ import subprocess
 import sys
 from typing import List, Tuple
 
+
 def _encoder_works(enc: str, opts: List[str]) -> bool:
     """Return True if a given ffmpeg video encoder/option combo successfully encodes a tiny test clip."""
     cmd = [
@@ -35,6 +36,7 @@ def _encoder_opts(enc: str) -> List[str]:
     if enc == "libx265":
         return ["-preset", "medium", "-crf", "24"]
     return []
+
 
 def choose_working_encoder(prefer_hevc: bool = False) -> Tuple[str, List[str]]:
     """Probe ffmpeg for a hardware-accelerated or software encoder that works on this platform.

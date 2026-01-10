@@ -9,9 +9,11 @@ from modules.utils import _parse_color_rgba
 
 _VSI_DIAL_CACHE_PA28: Dict[Tuple[int, Tuple[Tuple[str, str], ...]], Image.Image] = {}
 
+
 def _vsi_conf_key(gauge: Dict[str, str]) -> Tuple[Tuple[str, str], ...]:
     """Build a stable cache key from a VSI gauge configuration dict."""
     return tuple(sorted((str(k), str(v)) for k, v in (gauge or {}).items()))
+
 
 def _vsi_parse_float(g: Dict[str, str], key: str, default: float) -> float:
     """Parse a float value from a gauge dict, falling back to a default."""
@@ -21,6 +23,7 @@ def _vsi_parse_float(g: Dict[str, str], key: str, default: float) -> float:
     except Exception:
         return float(default)
 
+
 def _vsi_parse_int(g: Dict[str, str], key: str, default: int) -> int:
     """Parse an int value from a gauge dict, falling back to a default."""
     try:
@@ -29,18 +32,22 @@ def _vsi_parse_int(g: Dict[str, str], key: str, default: int) -> int:
     except Exception:
         return int(default)
 
+
 def _vsi_parse_color(g: Dict[str, str], key: str, default_hex: str) -> Tuple[int, int, int, int]:
     """Parse a color from a gauge dict or use a default hex color."""
     return _parse_color_rgba((g.get(key) or "").strip() or default_hex)
+
 
 def _vsi_clamp(v: float, lo: float, hi: float) -> float:
     """Clamp a float value into [lo, hi] for VSI calculations."""
     return lo if v < lo else hi if v > hi else v
 
+
 def _vsi_polar(cx: float, cy: float, r: float, ang_deg_std: float) -> Tuple[float, float]:
     """Convert a standard-angle (0°=3 o'clock) to Cartesian coordinates."""
     a = math.radians(ang_deg_std)
     return (cx + r * math.cos(a), cy + r * math.sin(a))
+
 
 def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) -> Image.Image:
     """Render and cache a PA-28 style VSI dial (no needle)."""
@@ -56,21 +63,19 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
     cx = cy = W * 0.5
 
     # ---- Defaults chosen to look like a typical Piper/Cessna VSI face ----
-    max_fpm    = _vsi_parse_float(gauge, "max-fpm", 2000.0)
-    tick_step  = _vsi_parse_float(gauge, "tick-step", 100.0)
+    max_fpm = _vsi_parse_float(gauge, "max-fpm", 2000.0)
+    tick_step = _vsi_parse_float(gauge, "tick-step", 100.0)
     major_step = _vsi_parse_float(gauge, "major-step", 500.0)
     label_step = _vsi_parse_float(gauge, "label-step", 500.0)
 
     # Styling (override via <gauge> if you want)
-    bezel_color        = _vsi_parse_color(gauge, "bezel-color", "#191919ff")
-    bezel_outline      = _vsi_parse_color(gauge, "bezel-outline-color", "#7a7a7aff")
-    face_color         = _vsi_parse_color(gauge, "face-color", "#0b0b0bff")
-    tick_color         = _vsi_parse_color(gauge, "tick-color", "#f0f0f0ff")
-    tick_dim_color     = _vsi_parse_color(gauge, "tick-dim-color", "#ffffffb0")
-    text_color         = _vsi_parse_color(gauge, "text-color", "#ffffffff")
-    text_dim_color     = _vsi_parse_color(gauge, "text-dim-color", "#ffffffb0")
-
-    pad = _vsi_parse_int(gauge, "pad", max(10, int(round(18 * SS))))
+    bezel_color = _vsi_parse_color(gauge, "bezel-color", "#191919ff")
+    bezel_outline = _vsi_parse_color(gauge, "bezel-outline-color", "#7a7a7aff")
+    face_color = _vsi_parse_color(gauge, "face-color", "#0b0b0bff")
+    tick_color = _vsi_parse_color(gauge, "tick-color", "#f0f0f0ff")
+    tick_dim_color = _vsi_parse_color(gauge, "tick-dim-color", "#ffffffb0")
+    text_color = _vsi_parse_color(gauge, "text-color", "#ffffffff")
+    text_dim_color = _vsi_parse_color(gauge, "text-dim-color", "#ffffffb0")
 
     if max_fpm <= 0:
         max_fpm = 2000.0
@@ -84,7 +89,7 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
     # ---- Radii ----
     r_outer = int(W * 0.49)
     r_bezel = int(W * 0.47)
-    r_face  = int(W * 0.44)
+    r_face = int(W * 0.44)
 
     # bezel + face
     d.ellipse([cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer], fill=bezel_color)
@@ -94,7 +99,7 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
 
     # ---- Fonts ----
     font_num = fc.get(max(12, int(W * 0.085)), bold=True)   # tick numbers 5/10/15/20
-    font_ud  = fc.get(max(10, int(W * 0.055)), bold=True)   # UP/DN
+    font_ud = fc.get(max(10, int(W * 0.055)), bold=True)   # UP/DN
 
     # ---- Angle mapping (your required geometry) ----
     # 0 fpm at 180° (9 o'clock).
@@ -107,13 +112,13 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
         return 180.0 - (abs(fpm) / max_fpm) * 180.0
 
     # tick geometry (scaled for SS)
-    r_tick_out   = int(W * 0.40)
+    r_tick_out = int(W * 0.40)
     r_tick_major = int(W * 0.40 - W * 0.060)
     r_tick_minor = int(W * 0.40 - W * 0.040)
     r_tick_micro = int(W * 0.40 - W * 0.028)
 
-    r_txt        = int(W * 0.28)
-    r_zero_txt   = int(W * 0.29)
+    r_txt = int(W * 0.28)
+    r_zero_txt = int(W * 0.29)
 
     # widths
     w_major = max(SS * 3, int(W * 0.010))
@@ -138,16 +143,15 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
             if is_multiple(vv, major_step):
                 rin = r_tick_major
                 col = tick_color
-                ww  = w_major
+                ww = w_major
             elif is_multiple(vv, 200.0):
                 rin = r_tick_minor
                 col = tick_dim_color
-                ww  = w_minor
+                ww = w_minor
             else:
                 rin = r_tick_micro
                 col = tick_dim_color
-                ww  = w_micro
-
+                ww = w_micro
             p0 = _vsi_polar(cx, cy, rin, a)
             p1 = _vsi_polar(cx, cy, r_tick_out, a)
             d.line([p0, p1], fill=col, width=ww)
@@ -202,12 +206,12 @@ def _render_vsi_dial_pa28(size_px: int, gauge: Dict[str, str], fc: FontCache) ->
             bb = d.textbbox((0, 0), txt, font=font_leg)
             tw, th = bb[2] - bb[0], bb[3] - bb[1]
             d.text((cx - tw / 2 - bb[0], yy - th / 2 - bb[1]),
-                txt, font=font_leg, fill=(220, 220, 220, 255))
-
+                   txt, font=font_leg, fill=(220, 220, 220, 255))
 
     dial = img.resize((size_px, size_px), resample=Image.LANCZOS)
     _VSI_DIAL_CACHE_PA28[key] = dial
     return dial
+
 
 def render_gauge_vspeed(
     frame: Image.Image,
@@ -248,8 +252,8 @@ def render_gauge_vspeed(
     d = ImageDraw.Draw(overlay)
 
     needle_color = _vsi_parse_color(gauge, "needle-color", "#f5f5f5ff")
-    hub_color    = _vsi_parse_color(gauge, "hub-color", "#141414ff")
-    hub_outline  = _vsi_parse_color(gauge, "hub-outline-color", "#d8d8d8ff")
+    hub_color = _vsi_parse_color(gauge, "hub-color", "#141414ff")
+    hub_outline = _vsi_parse_color(gauge, "hub-outline-color", "#d8d8d8ff")
 
     cx = cy = size * 0.5
     r_tick_out = size * 0.40
@@ -268,9 +272,9 @@ def render_gauge_vspeed(
     a = ang_for(v)
 
     # Needle as a slim triangle (Piper-ish)
-    tip  = polar(r_tick_out - size * 0.04, a)
+    tip = polar(r_tick_out - size * 0.04, a)
     left = polar(r_hub * 0.55, a - 90.0)
-    right= polar(r_hub * 0.55, a + 90.0)
+    right = polar(r_hub * 0.55, a + 90.0)
     back = polar(r_hub * 0.18, a + 180.0)
 
     d.polygon([left, tip, right, back], fill=needle_color)

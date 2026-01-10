@@ -4,6 +4,7 @@ from typing import Dict, Optional, Tuple
 from modules.classes import TrackData
 from modules.utils import _cardinal_16, _fmt_duration, _interp, _interp_angle_deg
 
+
 def _norm_widget_type(wtype: str, unit: str) -> Tuple[str, str]:
     """Normalize a widget type/unit pair to canonical internal names.
 
@@ -27,6 +28,7 @@ def _norm_widget_type(wtype: str, unit: str) -> Tuple[str, str]:
         wt = "vspeed"
 
     return wt, ul
+
 
 def _widget_numeric(wtype: str, unit: str, t_s: float, tr: TrackData) -> Tuple[Optional[float], str]:
     """Return the numeric value for a widget at time t_s plus display unit.
@@ -83,10 +85,12 @@ def _widget_numeric(wtype: str, unit: str, t_s: float, tr: TrackData) -> Tuple[O
 
     return None, ul
 
+
 def _gauge_conf_key(gauge: Dict[str, str]) -> Tuple[Tuple[str, str], ...]:
     """Build a stable hashable key for a gauge configuration dict."""
     # stable cache key
     return tuple(sorted((str(k), str(v)) for k, v in (gauge or {}).items()))
+
 
 def _widget_value(
     wtype: str,
@@ -147,7 +151,6 @@ def _widget_value(
             return ""
         deg_i = int(round(hdg_deg)) % 360
         return f"{_cardinal_16(deg_i)} ({deg_i:03d})"
-
 
     if wt == "time":
         return t_abs.strftime(fmt or "%H:%M:%S")
