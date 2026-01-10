@@ -8,12 +8,14 @@ import xml.etree.ElementTree as ET
 from modules.classes import Layout, VideoSettings
 from modules.utils import _parse_color_rgba
 
+
 def _get_text(e: ET.Element) -> str:
     """Return the trimmed text contents of an XML element.
 
     Safely handles missing text by returning an empty string.
     """
     return (e.text or "").strip()
+
 
 def _parse_aspect_ratio(s: str) -> Optional[float]:
     """Parse an aspect ratio string like "16:9" or "1.777" into a float.
@@ -39,6 +41,8 @@ def _parse_aspect_ratio(s: str) -> Optional[float]:
         return r if r > 0.0 else None
     except Exception:
         return None
+
+
 def _resolve_layout_relative_path(layout_path: str, maybe_rel: str) -> str:
     """Resolve a possibly relative path from layout XML against the layout file.
 
@@ -52,6 +56,8 @@ def _resolve_layout_relative_path(layout_path: str, maybe_rel: str) -> str:
     if os.path.isabs(p):
         return p
     return os.path.normpath(os.path.join(os.path.dirname(layout_path), p))
+
+
 def _coerce_even_positive(n: Optional[int]) -> Optional[int]:
     """Coerce an integer to a positive even value suitable for video dimensions.
 
@@ -67,6 +73,8 @@ def _coerce_even_positive(n: Optional[int]) -> Optional[int]:
     if v & 1:
         v -= 1
     return v if v >= 2 else None
+
+
 def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
     """Parse a layout XML file into a Layout model.
 
@@ -88,7 +96,7 @@ def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
     tree = ET.parse(path)
     root = tree.getroot()
 
-        # ---- <video> section (optional) ----
+    # ---- <video> section (optional) ----
     # Example:
     # <video>
     #   <width>3840</width>
@@ -290,7 +298,12 @@ def parse_layout_xml(path: str, default_ref: Tuple[int, int]) -> Layout:
 
     return Layout(widgets=widgets, map=map_overlay, ref_w=ref_w, ref_h=ref_h, video=video)
 
-def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWidget], Optional[PlacedMap], float, float]:
+
+def place_layout(
+    layout: Layout,
+    out_w: int,
+    out_h: int
+) -> Tuple[List[PlacedWidget], Optional[PlacedMap], float, float]:
     """Place logical widgets and map into concrete rectangles for a given output size.
 
     Scales the layout reference resolution to the requested output dimensions,
@@ -317,7 +330,7 @@ def place_layout(layout: Layout, out_w: int, out_h: int) -> Tuple[List[PlacedWid
         pad = int(round(w.padding * s))
         label_fs = int(hh * 0.23)
         value_fs = int(hh * 0.55)
-        unit_fs  = int(hh * 0.22)
+        unit_fs = int(hh * 0.22)
         rect = (x, y, ww, hh)
         label_pos = (x + pad, y + pad)  # harmless even if you stop drawing labels
         placed_widgets.append(PlacedWidget(w, rect, label_pos, label_fs, value_fs, unit_fs))

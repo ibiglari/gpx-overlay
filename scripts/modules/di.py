@@ -1,5 +1,5 @@
 import math
-from typing import Dict, Tuple, Tuple
+from typing import Dict, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
 from modules.graphics import _composite_rgba_onto_frame
@@ -8,8 +8,9 @@ from modules.utils import _polar_cw12, _wrap_f
 _DI_CARD_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 _DI_OVERLAY_CACHE_SIMPLE: Dict[int, Image.Image] = {}
 
+
 def _draw_pa28_airplane_outline(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float,
-                               color=(235, 235, 235, 255), width: int = 4) -> None:
+                                color=(235, 235, 235, 255), width: int = 4) -> None:
     """Draw a simple PA-28-like fixed airplane outline centered at (cx, cy)."""
     # simple fixed aircraft symbol (Piper-ish outline)
     pts = [
@@ -38,11 +39,11 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
     d = ImageDraw.Draw(img)
 
     def _paste_rotated_text(base_img: Image.Image,
-                        center_xy: Tuple[float, float],
-                        txt: str,
-                        font: ImageFont.ImageFont,
-                        fill: Tuple[int, int, int, int],
-                        ang_cw12_deg: float) -> None:
+                            center_xy: Tuple[float, float],
+                            txt: str,
+                            font: ImageFont.ImageFont,
+                            fill: Tuple[int, int, int, int],
+                            ang_cw12_deg: float) -> None:
         # Render text into its own RGBA tile
         dtmp = ImageDraw.Draw(base_img)
         bb = dtmp.textbbox((0, 0), txt, font=font)
@@ -63,9 +64,9 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
         # paste clips safely even if edges go out of bounds
         base_img.paste(rot, (px, py), rot)
 
-    r_face  = int(W * 0.44)
+    r_face = int(W * 0.44)
     r_ticks = int(W * 0.40)
-    r_nums  = int(W * 0.29)
+    r_nums = int(W * 0.29)
 
     d.ellipse([cx - r_face, cy - r_face, cx + r_face, cy + r_face], fill=(15, 15, 15, 255))
 
@@ -74,7 +75,7 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
     tick_minor = int(r_ticks - W * 0.030)
     tick_major = int(r_ticks - W * 0.060)
 
-    font_num  = fc.get(max(12, int(W * 0.090)), bold=True)
+    font_num = fc.get(max(12, int(W * 0.090)), bold=True)
     font_card = fc.get(max(12, int(W * 0.095)), bold=True)
 
     for deg in range(0, 360, 5):
@@ -84,7 +85,7 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
 
         r_in = tick_major if is_major else tick_minor
         p_out = _polar_cw12(cx, cy, tick_outer, a)
-        p_in  = _polar_cw12(cx, cy, r_in, a)
+        p_in = _polar_cw12(cx, cy, r_in, a)
 
         w_tick = max(SS * 2, int(W * (0.007 if is_major else 0.005)))
         d.line([p_in, p_out], fill=(240, 240, 240, 255), width=w_tick)
@@ -101,8 +102,6 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
             else:
                 txt, fnt = str((deg // 10) % 36), font_num  # 3..33 style
 
-            bb = d.textbbox((0, 0), txt, font=fnt)
-            tw, th = (bb[2] - bb[0]), (bb[3] - bb[1])
             tx, ty = _polar_cw12(cx, cy, r_nums, a)
             _paste_rotated_text(
                 img,                          # <-- NOTE: paste onto the IMAGE, not the draw ctx
@@ -113,10 +112,10 @@ def _render_di_card_pa28(size_px: int, fc) -> Image.Image:
                 a,                            # a is cw-from-12 degrees
             )
 
-
     card = img.resize((size_px, size_px), resample=Image.LANCZOS)
     _DI_CARD_CACHE_SIMPLE[size_px] = card
     return card
+
 
 def _render_di_overlay_pa28(size_px: int, fc) -> Image.Image:
     """Render and cache the fixed overlay (bezel, lubber line, airplane symbol)."""
@@ -133,7 +132,7 @@ def _render_di_overlay_pa28(size_px: int, fc) -> Image.Image:
 
     r_outer = int(W * 0.49)
     r_bezel = int(W * 0.47)
-    r_cut   = int(W * 0.44)
+    r_cut = int(W * 0.44)
 
     # bezel ring
     d.ellipse([cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer], fill=(25, 25, 25, 255))
@@ -164,6 +163,7 @@ def _render_di_overlay_pa28(size_px: int, fc) -> Image.Image:
     overlay = img.resize((size_px, size_px), resample=Image.LANCZOS)
     _DI_OVERLAY_CACHE_SIMPLE[size_px] = overlay
     return overlay
+
 
 def render_gauge_heading(
     frame: Image.Image,

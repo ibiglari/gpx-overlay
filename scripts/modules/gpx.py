@@ -5,6 +5,9 @@ from modules.classes import TrackData
 from typing import List, Optional, Tuple
 import xml.etree.ElementTree as ET
 
+# Cap points used in robust slope window (perf)
+MAX_SLOPE_POINTS = 25
+
 # Smoothing windows (seconds). Larger = smoother but more lag.
 # (Used as "display smoothing", and also as a reference window for self-tuned filtering.)
 SPEED_WINDOW_S = 3.0
@@ -34,22 +37,31 @@ KALMAN_PREFILTER_WINDOW_S = 3.0
 # Display shimmer killer (works with irregular sampling). 0 disables.
 DISPLAY_EMA_TAU_S = 0.8
 
+
 def _wrap_lon(lon: float) -> float:
     """Wrap a longitude into the [-180, 180) degree range."""
     return ((lon + 180.0) % 360.0) - 180.0
 
-def _equirect_project_m(lat_deg: float, lon_deg_unwrapped: float, lat0_deg: float, lon0_deg_unwrapped: float) -> Tuple[float, float]:
+
+def _equirect_project_m(
+    lat_deg: float,
+    lon_deg_unwrapped: float,
+    lat0_deg: float,
+    lon0_deg_unwrapped: float
+) -> Tuple[float, float]:
     """Project lat/lon (degrees) into local equirectangular metres around a reference point."""
     lat0r = math.radians(lat0_deg)
     x = EARTH_R_M * math.cos(lat0r) * math.radians(lon_deg_unwrapped - lon0_deg_unwrapped)
     y = EARTH_R_M * math.radians(lat_deg - lat0_deg)
     return x, y
 
+
 def _equirect_unproject_deg(x_m: float, y_m: float, lat0_deg: float, lon0_deg_unwrapped: float) -> Tuple[float, float]:
     """Invert _equirect_project_m, returning (lat, lon) in degrees with wrapped longitude."""
     lat = lat0_deg + math.degrees(y_m / EARTH_R_M)
     lon = lon0_deg_unwrapped + math.degrees(x_m / (EARTH_R_M * math.cos(math.radians(lat0_deg)) + 1e-18))
     return lat, _wrap_lon(lon)
+
 
 def _running_median(vals: List[float], k: int) -> List[float]:
     """Median filter in sample domain (k odd). Used only for robust process-noise estimation."""
@@ -64,8 +76,8 @@ def _running_median(vals: List[float], k: int) -> List[float]:
     out: List[float] = []
     for i in range(len(vals)):
         j = max(0, i - half)
-        l = min(len(vals), i + half + 1)
-        out.append(float(statistics.median(vals[j:l])))
+        end = min(len(vals), i + half + 1)
+        out.append(float(statistics.median(vals[j:end])))
     return out
 
 
@@ -74,6 +86,7 @@ def _median(vals: List[float]) -> float:
         return 0.0
     return float(statistics.median(vals))
 
+
 def _mad_sigma(vals: List[float]) -> float:
     """Robust sigma estimate from MAD (scaled)."""
     if not vals:
@@ -81,6 +94,7 @@ def _mad_sigma(vals: List[float]) -> float:
     med = float(statistics.median(vals))
     mad = float(statistics.median([abs(v - med) for v in vals]))
     return 1.4826 * mad
+
 
 def _unwrap_longitudes(lon_deg: List[float]) -> List[float]:
     """Unwrap longitudes so successive deltas are within [-180, 180]."""
@@ -98,6 +112,7 @@ def _unwrap_longitudes(lon_deg: List[float]) -> List[float]:
         out.append(v)
     return out
 
+
 def _ema_time_based(times_s: List[float], series: List[float], tau_s: float) -> List[float]:
     """Time-based EMA: alpha depends on dt, so it works with irregular sampling."""
     if tau_s <= 1e-9 or len(series) < 2:
@@ -111,6 +126,7 @@ def _ema_time_based(times_s: List[float], series: List[float], tau_s: float) -> 
         alpha = 1.0 - math.exp(-dt / tau_s)
         out.append(out[-1] + alpha * (series[i] - out[-1]))
     return out
+
 
 def _collapse_duplicate_timestamps(
     times: List[datetime],
@@ -147,6 +163,7 @@ def _collapse_duplicate_timestamps(
 
     return out_t, out_lat, out_lon, out_ele
 
+
 def _estimate_measurement_sigma(
     times_s: List[float],
     meas: List[float],
@@ -173,6 +190,7 @@ def _estimate_measurement_sigma(
     if sig < floor:
         sig = floor
     return float(sig)
+
 
 def _estimate_process_sigma_accel(
     times_s: List[float],
@@ -217,6 +235,7 @@ def _estimate_process_sigma_accel(
     if sig > ceil:
         sig = ceil
     return float(sig)
+
 
 def _kalman_cv_1d_rts(
     times_s: List[float],
@@ -371,11 +390,13 @@ def _kalman_cv_1d_rts(
 
     return xs, vs
 
+
 def _parse_iso_time(ts: str) -> datetime:
     t = ts.strip()
     if t.endswith("Z"):
         t = t[:-1] + "+00:00"
     return datetime.fromisoformat(t)
+
 
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     R = 6371000.0
@@ -387,6 +408,7 @@ def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return R * c
 
+
 def _bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     phi1 = math.radians(lat1)
     phi2 = math.radians(lat2)
@@ -396,7 +418,6 @@ def _bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     brng = math.degrees(math.atan2(y, x))
     return (brng + 360.0) % 360.0
 
-MAX_SLOPE_POINTS = 25  # cap points used in robust slope window (perf)
 
 def _thin_indices(j: int, k: int, max_points: int) -> List[int]:
     """Subsample indices in [j, k] so at most max_points are used for slope."""
@@ -408,6 +429,7 @@ def _thin_indices(j: int, k: int, max_points: int) -> List[int]:
     if inds[-1] != k:
         inds.append(k)
     return inds
+
 
 def _theil_sen_slope(times_s: List[float], values: List[float], j: int, k: int) -> Optional[float]:
     """Robust Theil–Sen slope estimate over a limited window [j, k]."""
@@ -428,6 +450,7 @@ def _theil_sen_slope(times_s: List[float], values: List[float], j: int, k: int) 
     if not slopes:
         return None
     return float(statistics.median(slopes))
+
 
 def _window_bounds_no_gap(times_s: List[float], i: int, half_window_s: float, gap_break_s: float) -> Tuple[int, int]:
     """Find a time window around index i bounded by gaps and half_window_s."""
@@ -452,6 +475,7 @@ def _window_bounds_no_gap(times_s: List[float], i: int, half_window_s: float, ga
 
     return j, k
 
+
 def _robust_local_slope(
     times_s: List[float],
     values: List[float],
@@ -471,10 +495,10 @@ def _robust_local_slope(
             dt = times_s[r] - times_s[i]
             if dt > 0.0:
                 return (values[r] - values[i]) / dt
-        for l in range(i - 1, -1, -1):
-            dt = times_s[i] - times_s[l]
+        for prev_idx in range(i - 1, -1, -1):
+            dt = times_s[i] - times_s[prev_idx]
             if dt > 0.0:
-                return (values[i] - values[l]) / dt
+                return (values[i] - values[prev_idx]) / dt
         return 0.0
 
     dt_span = times_s[k] - times_s[j]
@@ -492,6 +516,7 @@ def _robust_local_slope(
         return 0.0
 
     return float(s)
+
 
 def load_gpx_track(path: str) -> TrackData:
     """Load a GPX file and return smoothed, gap-aware TrackData for rendering.

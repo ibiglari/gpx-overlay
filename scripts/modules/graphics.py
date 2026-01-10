@@ -1,7 +1,7 @@
-from typing import Tuple
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from PIL import Image, ImageDraw
 from modules.classes import FontCache, PlacedMap, PlacedWidget, VideoSettings
+
 
 def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Image:
     """Construct the base background image according to <video> settings.
@@ -32,6 +32,7 @@ def _build_background(out_w: int, out_h: int, video: VideoSettings) -> Image.Ima
 
     return Image.new("RGBA", (out_w, out_h), video.background_color)
 
+
 def build_static_base(
     out_w: int,
     out_h: int,
@@ -58,7 +59,6 @@ def build_static_base(
         w = pw.widget
         x, y, ww, hh = pw.rect
         border_w = int(round(w.border * s))
-        shadow = int(round(w.text_shadow * s))
 
         if border_w > 0:
             draw.rectangle([x, y, x + ww, y + hh], fill=w.bg_color, outline=w.border_color, width=border_w)
@@ -75,6 +75,7 @@ def build_static_base(
             draw.rectangle([mx, my, mx + mw, my + mh], outline=mo.border_color, width=border_w)
 
     return base
+
 
 def _composite_rgba_onto_frame(frame: Image.Image, src_rgba: Image.Image, xy: Tuple[int, int]) -> None:
     """Works for both RGBA and RGB destination frames."""

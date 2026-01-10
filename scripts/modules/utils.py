@@ -7,6 +7,10 @@ import subprocess
 import sys
 from typing import Dict, List, Tuple
 
+
+_COMPASS_16 = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+
+
 def _parse_color_rgba(hex_rgba: str) -> Tuple[int, int, int, int]:
     """Parse a #RRGGBB or #RRGGBBAA string into an RGBA tuple.
 
@@ -22,6 +26,7 @@ def _parse_color_rgba(hex_rgba: str) -> Tuple[int, int, int, int]:
     if len(s) == 8:
         return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), int(s[6:8], 16))
     return (0, 0, 0, 255)
+
 
 def _interp(xs: List[float], ys: List[float], x: float) -> float:
     """Linearly interpolate y(x) given sorted sample points (xs, ys)."""
@@ -41,6 +46,7 @@ def _interp(xs: List[float], ys: List[float], x: float) -> float:
         return y1
     f = (x - x0) / (x1 - x0)
     return y0 + (y1 - y0) * f
+
 
 def _interp_angle_deg(xs: List[float], degs: List[float], x: float) -> float:
     """Interpolate angles in degrees while handling wrap-around at 360°.
@@ -72,6 +78,7 @@ def _interp_angle_deg(xs: List[float], degs: List[float], x: float) -> float:
     ang = math.degrees(math.atan2(vy, vx))
     return (ang + 360.0) % 360.0
 
+
 def _parse_float_g(g: Dict[str, str], keys: List[str], default: float) -> float:
     """Look up the first present key in a gauge dict and parse as float."""
     for k in keys:
@@ -83,6 +90,7 @@ def _parse_float_g(g: Dict[str, str], keys: List[str], default: float) -> float:
                 pass
     return float(default)
 
+
 def _polar_cw12(cx: float, cy: float, r: float, ang_deg_cw12: float) -> Tuple[float, float]:
     """Convert a CW-from-12° polar angle to Cartesian coordinates.
 
@@ -92,11 +100,13 @@ def _polar_cw12(cx: float, cy: float, r: float, ang_deg_cw12: float) -> Tuple[fl
     a = math.radians(ang_deg_cw12)
     return (cx + r * math.sin(a), cy - r * math.cos(a))
 
+
 def _wrap_f(v: float, lo: float, hi: float) -> float:
     span = hi - lo
     if span <= 0.0:
         return lo
     return ((v - lo) % span) + lo
+
 
 def _fmt_duration(seconds: float) -> str:
     """Format a duration in seconds as HH:MM:SS."""
@@ -107,20 +117,23 @@ def _fmt_duration(seconds: float) -> str:
     s %= 60
     return f"{h:02d}:{m:02d}:{s:02d}"
 
-_COMPASS_16 = ("N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW")
+
 def _cardinal_16(deg: float) -> str:
     """Convert a heading in degrees to a 16-point compass string."""
     d = float(deg) % 360.0
     idx = int((d + 11.25) // 22.5) % 16
     return _COMPASS_16[idx]
 
+
 def _ensure_dir(p: str) -> None:
     """Create a directory (and parents) if it does not already exist."""
     os.makedirs(p, exist_ok=True)
 
+
 def _clamp(v: float, lo: float, hi: float) -> float:
     """Clamp a float value into the inclusive range [lo, hi]."""
     return lo if v < lo else hi if v > hi else v
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for the GPX overlay renderer."""
@@ -146,13 +159,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "-m","--max-frames",
+        "-m", "--max-frames",
         type=int,
         default=None,
         help="Maximum number of frames to render (default: full length)",
     )
 
     return parser.parse_args(argv)
+
 
 def ffmpeg_has_encoder(name: str) -> bool:
     """Return True if ffmpeg reports that a given video encoder is available."""
